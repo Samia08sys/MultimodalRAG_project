@@ -1,0 +1,36 @@
+# Politique d'accès MaintiDoc Astro (RBAC) — source unique pour l'index, l'agent et le serveur MCP.
+# Principes : moindre privilège, séparation des tâches (quatre yeux), besoin d'en connaître.
+version: rbac_astro_v1
+
+roles:
+  apprenant:
+    description: Étudiant, stagiaire ou médiateur en formation
+    groupes: [cours, exercices, missions]
+    permissions: [doc:read, demande:create, demandes:read_own]
+  formateur:
+    description: Formateur expert (enseignant ou astronome référent)
+    groupes: [cours, exercices, missions, enseignants]
+    permissions: [doc:read, demande:create, demandes:read, demande:approve]
+  admin:
+    description: Administrateur de la plateforme (exploitation et sécurité) — ne lit pas les corrigés
+    groupes: [cours, exercices, missions]
+    permissions: [doc:read, audit:read, security_log:read, corpus:ingest, users:manage, eval:read]
+
+# Règle des quatre yeux : une demande n'est jamais approuvée par la personne qui l'a créée.
+four_eyes: true
+
+groupes_documentaires:
+  cours: Notions d'astronomie (FR)
+  exercices: Exercices ESA/ESO sur données Hubble (FR)
+  enseignants: Corrigés et guides de l'enseignant (FR) — formateurs uniquement
+  missions: Hubble et Webb (NASA, EN)
+
+comptes_demo: [apprenant, formateur, admin]
+quotas:
+  requests_per_hour: 30
+login:
+  max_failed_attempts: 5
+  lockout_minutes: 15
+  session_minutes: 480
+logs:
+  retention_days: 30
