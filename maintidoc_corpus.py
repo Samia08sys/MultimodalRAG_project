@@ -55,12 +55,24 @@ def download(row: dict, data_dir: Path = DATA_DIR, force: bool = False, timeout:
         return {"id": row["id"], "statut": "déjà présent", "octets": dest.stat().st_size}
     dest.parent.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
-    try:
-        r = requests.get(row["url"], headers=HEADERS, timeout=timeout, allow_redirects=True)
-        r.raise_for_status()
-        data = r.content
-    except Exception as e:
-        return {"id": row["id"], "statut": f"ÉCHEC : {type(e).__name__} {str(e)[:120]}", "octets": 0}
+    data, err = None, None
+    for attempt in range(3):              # 3 essais : un serveur surchargé (502/503/504) répond souvent au 2e
+        try:
+            r = requests.get(row["url"], headers=HEADERS, timeout=timeout * (attempt + 1), allow_redirects=True)
+            if r.status_code in (502, 503, 504) and attempt < 2:
+                time.sleep(5 * (attempt + 1))
+                continue
+            r.raise_for_status()
+            data = r.content
+            break
+        except Exception as e:
+            err = e
+            if attempt < 2 and not (getattr(getattr(e, "response", None), "status_code", 0) in (403, 404)):
+                time.sleep(5 * (attempt + 1))
+                continue
+            break
+    if data is None:
+        return {"id": row["id"], "statut": f"ÉCHEC : {type(err).__name__} {str(err)[:120]}", "octets": 0}
     if not data.startswith(b"%PDF-"):
         return {"id": row["id"], "statut": f"ÉCHEC : pas un PDF ({r.headers.get('content-type', '?')})", "octets": len(data)}
     tmp = dest.with_suffix(".part")
