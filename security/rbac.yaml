@@ -1,0 +1,35 @@
+# Politique d'accès MaintiDoc (RBAC) — source unique, lue par l'application, l'agent ET le serveur MCP.
+version: rbac_v1
+
+roles:
+  technicien:
+    description: Technicien de maintenance
+    permissions: [doc:read, history:read, tickets:read, ticket:create]
+  responsable:
+    description: Responsable de maintenance (supervision, contrôle)
+    permissions: [doc:read, history:read, tickets:read, ticket:create, audit:read, security_log:read, corpus:ingest]
+  invite:
+    description: Compte sans droit (démonstration des refus)
+    permissions: []
+
+# Outils MCP -> permission exigée (vérifiée par le serveur à chaque appel)
+tools:
+  get_equipment_history: history:read
+  get_open_tickets: tickets:read
+  create_ticket: ticket:create
+  get_audit_log: audit:read
+
+# Équipements -> groupe documentaire requis (contrôle d'accès aussi sur les outils)
+equipment_groups:
+  SAN-LAB-2000: techniciens_san
+  SAN-LAB-TEST: techniciens_san
+  POMPE-A: techniciens_pompes
+
+quotas:
+  requests_per_hour: 30          # CDC §9 : quotas par utilisateur
+login:
+  max_failed_attempts: 5
+  lockout_minutes: 15
+  session_minutes: 480
+logs:
+  retention_days: 30             # CDC §9 : durée de conservation définie

@@ -1,0 +1,30 @@
+{
+  "adopté": true,
+  "ndcg@5": {
+    "origine": 0.945,
+    "adapté": 0.951
+  },
+  "mrr@10": {
+    "origine": 0.926,
+    "adapté": 0.934
+  },
+  "paires_tests_réels": {
+    "test_reel_SAN": {
+      "origine": 0.939,
+      "adapté": 1.0
+    },
+    "test_reel_POMPE": {
+      "origine": 1.0,
+      "adapté": 1.0
+    }
+  },
+  "modèle": "C:\\Users\\jrida\\Desktop\\maintidoc-etat-actuel\\maintidoc-etat-actuel\\models\\reranker-maintidoc-v1",
+  "données": {
+    "train": "9d4fc5d8ca69",
+    "val": "a4bc8a4456e7",
+    "test_synthetique": "988c20330591",
+    "test_reel_SAN": "2a76cab57a08",
+    "test_reel_POMPE": "79e9e7a46bb1"
+  },
+  "date": "2026-11-21 12:03"
+}

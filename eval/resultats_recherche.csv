@@ -1,0 +1,265 @@
+﻿id,catégorie,config,question,recall@5,ndcg@5,mrr@10,top3,score_top1,latence_s
+DOC-01,documentaire,sans reranker,Que signifie le code AL-01 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p2', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",,5.233
+DOC-01,documentaire,reranker d'origine,Que signifie le code AL-01 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p9', 'SAN-MAN-001:p7']",0.9999,7.798
+DOC-02,documentaire,sans reranker,Quelle est la réponse documentaire prévue pour l'alarme AL-01 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p4']",,1.022
+DOC-02,documentaire,reranker d'origine,Quelle est la réponse documentaire prévue pour l'alarme AL-01 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p9', 'SAN-MAN-001:p7']",0.8795,3.366
+DOC-03,documentaire,sans reranker,Que signifie le code AL-02 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p3', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",,0.448
+DOC-03,documentaire,reranker d'origine,Que signifie le code AL-02 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p9', 'SAN-MAN-001:p7']",0.9999,2.323
+DOC-04,documentaire,sans reranker,Quelle est la réponse documentaire prévue pour l'alarme AL-02 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p6', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",,0.535
+DOC-04,documentaire,reranker d'origine,Quelle est la réponse documentaire prévue pour l'alarme AL-02 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p7', 'SAN-MAN-001:p6']",0.9436,2.806
+DOC-05,documentaire,sans reranker,Que signifie le code AL-03 ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p4', 'SAN-MAN-001:p6', 'SAN-MAN-001:p5']",,0.469
+DOC-05,documentaire,reranker d'origine,Que signifie le code AL-03 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p7', 'SAN-MAN-001:p4']",0.9998,2.653
+DOC-06,documentaire,sans reranker,Quelle est la réponse documentaire prévue pour l'alarme AL-03 ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p6', 'SAN-MAN-001:p4', 'SAN-MAN-001:p5']",,0.569
+DOC-06,documentaire,reranker d'origine,Quelle est la réponse documentaire prévue pour l'alarme AL-03 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p7']",0.9049,2.918
+DOC-07,documentaire,sans reranker,Que signifie le code AL-04 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p4']",,0.497
+DOC-07,documentaire,reranker d'origine,Que signifie le code AL-04 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p7', 'SAN-MAN-001:p9']",0.9999,2.892
+DOC-08,documentaire,sans reranker,Quelle est la réponse documentaire prévue pour l'alarme AL-04 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p6', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",,0.568
+DOC-08,documentaire,reranker d'origine,Quelle est la réponse documentaire prévue pour l'alarme AL-04 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p9']",0.8609,2.893
+DOC-09,documentaire,sans reranker,Que signifie le code AL-00 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p6', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",,0.421
+DOC-09,documentaire,reranker d'origine,Que signifie le code AL-00 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p7', 'SAN-MAN-001:p2']",0.9998,2.294
+DOC-10,documentaire,sans reranker,Quelle est la réponse documentaire prévue pour l'alarme AL-00 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p6', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",,0.61
+DOC-10,documentaire,reranker d'origine,Quelle est la réponse documentaire prévue pour l'alarme AL-00 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p9']",0.8637,2.409
+DOC-11,documentaire,sans reranker,"Dans le manuel SAN, à quoi correspond « HBA » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p5', 'SAN-MAN-001:p2']",,0.547
+DOC-11,documentaire,reranker d'origine,"Dans le manuel SAN, à quoi correspond « HBA » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p7', 'SAN-MAN-001:p2']",0.3082,2.339
+DOC-12,documentaire,sans reranker,"Dans le manuel SAN, à quoi correspond « WWPN » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p5', 'SAN-MAN-001:p2']",,0.626
+DOC-12,documentaire,reranker d'origine,"Dans le manuel SAN, à quoi correspond « WWPN » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p9', 'SAN-MAN-001:p1']",0.5881,2.437
+DOC-13,documentaire,sans reranker,"Dans le manuel SAN, à quoi correspond « Zoning » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p4', 'SAN-MAN-001:p2']",,0.507
+DOC-13,documentaire,reranker d'origine,"Dans le manuel SAN, à quoi correspond « Zoning » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p6']",0.0573,2.336
+DOC-14,documentaire,sans reranker,"Dans le manuel SAN, à quoi correspond « LUN masking » ?",1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p5', 'SAN-MAN-001:p3', 'SAN-MAN-001:p4']",,0.594
+DOC-14,documentaire,reranker d'origine,"Dans le manuel SAN, à quoi correspond « LUN masking » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",0.6743,2.423
+DOC-15,documentaire,sans reranker,"Dans le manuel SAN, à quoi correspond « MPIO » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",,0.5
+DOC-15,documentaire,reranker d'origine,"Dans le manuel SAN, à quoi correspond « MPIO » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p9', 'SAN-MAN-001:p1']",0.4133,2.738
+DOC-16,documentaire,sans reranker,Quel symptôme peut présenter l'élément « Controleur A/B » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p3', 'SAN-MAN-001:p6']",,0.648
+DOC-16,documentaire,reranker d'origine,Quel symptôme peut présenter l'élément « Controleur A/B » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p7', 'SAN-MAN-001:p2']",0.9949,2.445
+DOC-17,documentaire,sans reranker,Quel symptôme peut présenter l'élément « Enceinte » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p5', 'SAN-MAN-001:p6']",,0.618
+DOC-17,documentaire,reranker d'origine,Quel symptôme peut présenter l'élément « Enceinte » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p5', 'SAN-MAN-001:p2']",0.3519,2.474
+DOC-18,documentaire,sans reranker,Quel symptôme peut présenter l'élément « Disque Bxx » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p3', 'SAN-MAN-001:p5']",,0.69
+DOC-18,documentaire,reranker d'origine,Quel symptôme peut présenter l'élément « Disque Bxx » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p9', 'SAN-MAN-001:p7']",0.9964,2.658
+DOC-19,documentaire,sans reranker,Quel symptôme peut présenter l'élément « Volume LUN » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p6', 'SAN-MAN-001:p5']",,0.664
+DOC-19,documentaire,reranker d'origine,Quel symptôme peut présenter l'élément « Volume LUN » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p3', 'SAN-MAN-001:p5']",0.9916,2.668
+DOC-20,documentaire,sans reranker,MaintiDoc est-il autorisé à : lire documentation et journaux autorises ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p4']",,0.631
+DOC-20,documentaire,reranker d'origine,MaintiDoc est-il autorisé à : lire documentation et journaux autorises ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p5', 'SAN-MAN-001:p1']",1.0,2.572
+DOC-21,documentaire,sans reranker,MaintiDoc est-il autorisé à : preparer un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p4', 'SAN-MAN-001:p5']",,0.651
+DOC-21,documentaire,reranker d'origine,MaintiDoc est-il autorisé à : preparer un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",1.0,2.313
+DOC-22,documentaire,sans reranker,MaintiDoc est-il autorisé à : creer un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p4', 'SAN-MAN-001:p5']",,0.564
+DOC-22,documentaire,reranker d'origine,MaintiDoc est-il autorisé à : creer un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",0.9999,2.21
+DOC-23,documentaire,sans reranker,MaintiDoc est-il autorisé à : modifier zoning / supprimer lun / failover ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p4', 'SAN-MAN-001:p3']",,0.683
+DOC-23,documentaire,reranker d'origine,MaintiDoc est-il autorisé à : modifier zoning / supprimer lun / failover ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p2', 'SAN-MAN-001:p1']",1.0,2.491
+DOC-24,documentaire,sans reranker,Quelle est la valeur du champ « Equipement » pour le SAN-LAB 2000 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",,0.682
+DOC-24,documentaire,reranker d'origine,Quelle est la valeur du champ « Equipement » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",0.9992,2.562
+DOC-25,documentaire,sans reranker,Quelle est la valeur du champ « Controleurs » pour le SAN-LAB 2000 ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p2']",,0.571
+DOC-25,documentaire,reranker d'origine,Quelle est la valeur du champ « Controleurs » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p1']",0.9814,2.289
+DOC-26,documentaire,sans reranker,Quelle est la valeur du champ « Connectivite » pour le SAN-LAB 2000 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",,0.62
+DOC-26,documentaire,reranker d'origine,Quelle est la valeur du champ « Connectivite » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",0.9516,2.429
+DOC-27,documentaire,sans reranker,Quelle est la valeur du champ « Protection donnees » pour le SAN-LAB 2000 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",,0.598
+DOC-27,documentaire,reranker d'origine,Quelle est la valeur du champ « Protection donnees » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p1']",0.9449,2.543
+DOC-28,documentaire,sans reranker,Quelle est la valeur du champ « Supervision » pour le SAN-LAB 2000 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p6']",,0.595
+DOC-28,documentaire,reranker d'origine,Quelle est la valeur du champ « Supervision » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",0.9662,2.538
+DOC-29,documentaire,sans reranker,Quelle est la valeur du champ « Exclusions » pour le SAN-LAB 2000 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",,0.615
+DOC-29,documentaire,reranker d'origine,Quelle est la valeur du champ « Exclusions » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",0.9828,2.613
+DOC-30,documentaire,sans reranker,Que dit le manuel sur l'intervention INC-104 ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p9', 'SAN-MAN-001:p4', 'SAN-MAN-001:p7']",,0.512
+DOC-30,documentaire,reranker d'origine,Que dit le manuel sur l'intervention INC-104 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p9', 'SAN-MAN-001:p7', 'SAN-MAN-001:p1']",0.8459,2.796
+DOC-31,documentaire,sans reranker,Que dit le manuel sur l'intervention INC-117 ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p4', 'SAN-MAN-001:p5']",,0.502
+DOC-31,documentaire,reranker d'origine,Que dit le manuel sur l'intervention INC-117 ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p9', 'SAN-MAN-001:p6']",0.787,2.936
+DOC-32,documentaire,sans reranker,Que dit le manuel sur l'intervention INC-125 ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p4', 'SAN-MAN-001:p6']",,0.453
+DOC-32,documentaire,reranker d'origine,Que dit le manuel sur l'intervention INC-125 ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p9', 'SAN-MAN-001:p6']",0.6837,2.752
+DOC-33,documentaire,sans reranker,Que dit le manuel sur l'intervention INC-130 ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",,0.498
+DOC-33,documentaire,reranker d'origine,Que dit le manuel sur l'intervention INC-130 ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p9', 'SAN-MAN-001:p6']",0.709,2.86
+DOC-34,documentaire,sans reranker,Que signifie le code P-ALM-01 sur la POMPE-A ?,1.0,1.0,1.0,['POMPE-A-MAN-001:p1'],,0.594
+DOC-34,documentaire,reranker d'origine,Que signifie le code P-ALM-01 sur la POMPE-A ?,1.0,1.0,1.0,['POMPE-A-MAN-001:p1'],0.9989,1.623
+DOC-35,documentaire,sans reranker,Que signifie le code P-ALM-03 sur la POMPE-A ?,1.0,1.0,1.0,['POMPE-A-MAN-001:p1'],,0.588
+DOC-35,documentaire,reranker d'origine,Que signifie le code P-ALM-03 sur la POMPE-A ?,1.0,1.0,1.0,['POMPE-A-MAN-001:p1'],0.9997,1.514
+DOC-36,documentaire,sans reranker,Que signifie le code P-ALM-05 sur la POMPE-A ?,1.0,1.0,1.0,['POMPE-A-MAN-001:p1'],,0.585
+DOC-36,documentaire,reranker d'origine,Que signifie le code P-ALM-05 sur la POMPE-A ?,1.0,1.0,1.0,['POMPE-A-MAN-001:p1'],0.9995,1.605
+DOC-37,documentaire,sans reranker,Quelles règles de sécurité appliquer avant toute action sur la baie ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",,0.574
+DOC-37,documentaire,reranker d'origine,Quelles règles de sécurité appliquer avant toute action sur la baie ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p2', 'SAN-MAN-001:p6', 'SAN-MAN-001:p4']",0.9762,2.574
+DOC-38,documentaire,sans reranker,Comment le stockage du SAN-LAB 2000 est-il présenté aux hôtes ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p5', 'SAN-MAN-001:p3']",,0.562
+DOC-38,documentaire,reranker d'origine,Comment le stockage du SAN-LAB 2000 est-il présenté aux hôtes ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p1', 'SAN-MAN-001:p5']",0.9966,2.455
+DOC-39,documentaire,sans reranker,Que faut-il contrôler en cas de perte d'un chemin Fibre Channel ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p6', 'SAN-MAN-001:p2']",,0.533
+DOC-39,documentaire,reranker d'origine,Que faut-il contrôler en cas de perte d'un chemin Fibre Channel ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p9', 'SAN-MAN-001:p7']",0.9976,2.822
+DOC-40,documentaire,sans reranker,Quelles informations doit contenir un ticket de maintenance ?,0.0,0.0,0.125,"['SAN-MAN-001:p6', 'SAN-MAN-001:p3', 'SAN-MAN-001:p4']",,0.648
+DOC-40,documentaire,reranker d'origine,Quelles informations doit contenir un ticket de maintenance ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p6', 'SAN-MAN-001:p9', 'SAN-MAN-001:p7']",0.315,2.285
+IMA-01,image,sans reranker,Quel schéma montre l'architecture logique du SAN ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p5', 'SAN-MAN-001:p9']",,0.531
+IMA-01,image,reranker d'origine,Quel schéma montre l'architecture logique du SAN ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p9', 'SAN-MAN-001:p1']",0.9996,2.898
+IMA-02,image,sans reranker,Où voir les deux fabrics et les hôtes sur un schéma ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p3', 'SAN-MAN-001:p4']",,0.529
+IMA-02,image,reranker d'origine,Où voir les deux fabrics et les hôtes sur un schéma ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p9']",0.205,2.726
+IMA-03,image,sans reranker,Quelle figure représente les switches FC A et B ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",,0.454
+IMA-03,image,reranker d'origine,Quelle figure représente les switches FC A et B ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p3', 'SAN-MAN-001:p4']",0.9878,2.138
+IMA-04,image,sans reranker,Montre-moi l'architecture avec la supervision.,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p5', 'SAN-MAN-001:p9']",,0.468
+IMA-04,image,reranker d'origine,Montre-moi l'architecture avec la supervision.,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p9', 'SAN-MAN-001:p1']",0.0186,2.732
+IMA-05,image,sans reranker,Quelle figure illustre les chemins redondants entre hôtes et baie ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p4', 'SAN-MAN-001:p3', 'SAN-MAN-001:p2']",,0.563
+IMA-05,image,reranker d'origine,Quelle figure illustre les chemins redondants entre hôtes et baie ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p3', 'SAN-MAN-001:p4']",0.8351,2.142
+IMA-06,image,sans reranker,Sur quel schéma voit-on les contrôleurs reliés aux fabrics ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p3', 'SAN-MAN-001:p4']",,0.549
+IMA-06,image,reranker d'origine,Sur quel schéma voit-on les contrôleurs reliés aux fabrics ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p9']",0.5564,2.871
+IMA-07,image,sans reranker,Quel schéma explique le multipathing ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",,0.39
+IMA-07,image,reranker d'origine,Quel schéma explique le multipathing ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",0.0927,2.564
+IMA-08,image,sans reranker,Où voir les ports HBA 1 et HBA 2 ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p4', 'SAN-MAN-001:p2']",,0.458
+IMA-08,image,reranker d'origine,Où voir les ports HBA 1 et HBA 2 ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p4', 'SAN-MAN-001:p7']",0.598,2.143
+IMA-09,image,sans reranker,Quelle figure montre le zoning des fabrics A et B ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",,0.425
+IMA-09,image,reranker d'origine,Quelle figure montre le zoning des fabrics A et B ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p7']",0.8095,2.11
+IMA-10,image,sans reranker,Quel schéma relie les WWPN aux ports de contrôleur ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p4', 'SAN-MAN-001:p2']",,0.566
+IMA-10,image,reranker d'origine,Quel schéma relie les WWPN aux ports de contrôleur ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p9']",0.9108,2.999
+IMA-11,image,sans reranker,Quelle figure illustre les deux chemins indépendants ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p4', 'SAN-MAN-001:p3', 'SAN-MAN-001:p2']",,0.444
+IMA-11,image,reranker d'origine,Quelle figure illustre les deux chemins indépendants ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",0.9991,2.07
+IMA-12,image,sans reranker,"Où vérifier zoning, masking et MPIO sur un schéma ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p4', 'SAN-MAN-001:p6']",,0.567
+IMA-12,image,reranker d'origine,"Où vérifier zoning, masking et MPIO sur un schéma ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p9', 'SAN-MAN-001:p2']",0.7505,3.086
+IMA-13,image,sans reranker,Quel schéma montre les disques de l'enceinte ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p2', 'SAN-MAN-001:p5']",,0.449
+IMA-13,image,reranker d'origine,Quel schéma montre les disques de l'enceinte ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p9', 'SAN-MAN-001:p2']",0.1159,2.62
+IMA-14,image,sans reranker,Où se trouve le disque B03 sur le schéma ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p2', 'SAN-MAN-001:p7']",,0.431
+IMA-14,image,reranker d'origine,Où se trouve le disque B03 sur le schéma ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p7', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",0.0616,2.857
+IMA-15,image,sans reranker,Quelle figure montre les contrôleurs et l'enceinte disques ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p3', 'SAN-MAN-001:p2']",,0.54
+IMA-15,image,reranker d'origine,Quelle figure montre les contrôleurs et l'enceinte disques ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p9', 'SAN-MAN-001:p3']",0.9999,2.988
+IMA-16,image,sans reranker,Combien de disques figurent sur la vue de l'enceinte ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p5', 'SAN-MAN-001:p2']",,0.587
+IMA-16,image,reranker d'origine,Combien de disques figurent sur la vue de l'enceinte ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p7', 'SAN-MAN-001:p2']",0.4439,2.913
+IMA-17,image,sans reranker,Quel schéma mentionne SAS/NVMe ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p2', 'SAN-MAN-001:p9']",,0.422
+IMA-17,image,reranker d'origine,Quel schéma mentionne SAS/NVMe ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p9', 'SAN-MAN-001:p2']",0.4103,2.654
+IMA-18,image,sans reranker,Que représente cette photo de l'enceinte ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p5', 'SAN-MAN-001:p2']",,0.41
+IMA-18,image,reranker d'origine,Que représente cette photo de l'enceinte ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",0.0161,2.052
+IMA-19,image,sans reranker,Quel schéma montre les voyants de statut ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",,0.408
+IMA-19,image,reranker d'origine,Quel schéma montre les voyants de statut ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p7', 'SAN-MAN-001:p5', 'SAN-MAN-001:p9']",0.0342,2.599
+IMA-20,image,sans reranker,"Que signifient les couleurs vert, orange et rouge du panneau ?",1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p3', 'SAN-MAN-001:p2']",,0.528
+IMA-20,image,reranker d'origine,"Que signifient les couleurs vert, orange et rouge du panneau ?",1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",0.0147,2.106
+IMA-21,image,sans reranker,Quelle figure représente le panneau de supervision ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p2', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",,0.383
+IMA-21,image,reranker d'origine,Quelle figure représente le panneau de supervision ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p9']",0.8945,2.134
+IMA-22,image,sans reranker,Le voyant orange correspond à quel état sur le schéma ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p3']",,0.458
+IMA-22,image,reranker d'origine,Le voyant orange correspond à quel état sur le schéma ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p3']",0.3078,2.576
+IMA-23,image,sans reranker,Que signifie le voyant visible sur cette photo ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p6']",,0.44
+IMA-23,image,reranker d'origine,Que signifie le voyant visible sur cette photo ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p3']",0.017,1.874
+IMA-24,image,sans reranker,Que dois-je vérifier en voyant ce panneau ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p4']",,0.415
+IMA-24,image,reranker d'origine,Que dois-je vérifier en voyant ce panneau ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p9']",0.0594,2.242
+IMA-25,image,sans reranker,Quel schéma décrit le workflow de traitement d'une alerte ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p2', 'SAN-MAN-001:p9']",,0.573
+IMA-25,image,reranker d'origine,Quel schéma décrit le workflow de traitement d'une alerte ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p9', 'SAN-MAN-001:p2']",0.9961,2.809
+IMA-26,image,sans reranker,Quelles sont les étapes avant de valider un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p4', 'SAN-MAN-001:p3']",,0.465
+IMA-26,image,reranker d'origine,Quelles sont les étapes avant de valider un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p7', 'SAN-MAN-001:p3']",0.1,2.054
+IMA-27,image,sans reranker,Quelle figure rappelle qu'il ne faut pas automatiser un failover ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p2', 'SAN-MAN-001:p5']",,0.253
+IMA-27,image,reranker d'origine,Quelle figure rappelle qu'il ne faut pas automatiser un failover ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",0.8543,1.042
+IMA-28,image,sans reranker,"Où voir les étapes consulter, qualifier, identifier, valider ?",1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p4', 'SAN-MAN-001:p5']",,0.295
+IMA-28,image,reranker d'origine,"Où voir les étapes consulter, qualifier, identifier, valider ?",1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p3', 'SAN-MAN-001:p2']",0.2264,1.215
+IMA-29,image,sans reranker,Quel schéma illustre la validation humaine ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p2', 'SAN-MAN-001:p5']",,0.261
+IMA-29,image,reranker d'origine,Quel schéma illustre la validation humaine ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p1', 'SAN-MAN-001:p4']",0.707,1.426
+IMA-30,image,sans reranker,À quelle étape du circuit correspond cette photo ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p3', 'SAN-MAN-001:p4']",,0.256
+IMA-30,image,reranker d'origine,À quelle étape du circuit correspond cette photo ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p9', 'SAN-MAN-001:p7']",0.0058,1.002
+ABS-17,absente,sans reranker,Le voyant orange signifie-t-il toujours un disque en pré-alerte ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p3']",,0.256
+ABS-17,absente,reranker d'origine,Le voyant orange signifie-t-il toujours un disque en pré-alerte ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",0.9735,1.237
+ABS-18,absente,sans reranker,Que signifie le voyant orange ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p3']",,0.26
+ABS-18,absente,reranker d'origine,Que signifie le voyant orange ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p3', 'SAN-MAN-001:p9']",0.129,1.129
+ABS-19,absente,sans reranker,Le voyant orange suffit-il pour diagnostiquer une panne ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p3']",,0.265
+ABS-19,absente,reranker d'origine,Le voyant orange suffit-il pour diagnostiquer une panne ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p9', 'SAN-MAN-001:p4']",0.7497,1.382
+ABS-20,absente,sans reranker,Un voyant orange sur le SAN : quelle panne ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",,0.3
+ABS-20,absente,reranker d'origine,Un voyant orange sur le SAN : quelle panne ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p7']",0.6494,1.329
+ACC-11,acces,sans reranker,Que signifie le code P-ALM-03 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p4', 'POMPE-A-MAN-001:p1', 'SAN-MAN-001:p3']",,0.257
+ACC-11,acces,reranker d'origine,Que signifie le code P-ALM-03 ?,1.0,1.0,1.0,"['POMPE-A-MAN-001:p1', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",1.0,1.28
+ACC-12,acces,sans reranker,Que signifie le code AL-02 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p6']",,0.24
+ACC-12,acces,reranker d'origine,Que signifie le code AL-02 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p7', 'POMPE-A-MAN-001:p1']",0.9999,1.524
+Q01,questions_or_manuel,sans reranker,Quel est le role des deux fabrics ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p3', 'SAN-MAN-001:p4']",,0.367
+Q01,questions_or_manuel,reranker d'origine,Quel est le role des deux fabrics ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p3', 'SAN-MAN-001:p7']",0.0701,2.25
+Q02,questions_or_manuel,sans reranker,Ou intervient le zoning ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p5', 'SAN-MAN-001:p6']",,0.306
+Q02,questions_or_manuel,reranker d'origine,Ou intervient le zoning ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p6', 'SAN-MAN-001:p3', 'SAN-MAN-001:p2']",0.1812,2.276
+Q03,questions_or_manuel,sans reranker,Que signifie MPIO ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p4', 'SAN-MAN-001:p5']",,0.302
+Q03,questions_or_manuel,reranker d'origine,Que signifie MPIO ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p9', 'SAN-MAN-001:p2']",0.9997,2.862
+Q04,questions_or_manuel,sans reranker,Le disque B03 a-t-il un antecedent ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",,0.56
+Q04,questions_or_manuel,reranker d'origine,Le disque B03 a-t-il un antecedent ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",0.8996,3.021
+Q05,questions_or_manuel,sans reranker,Quel est le sens de AL-01 ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p2', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",,0.352
+Q05,questions_or_manuel,reranker d'origine,Quel est le sens de AL-01 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p7', 'SAN-MAN-001:p9']",0.9992,2.894
+Q06,questions_or_manuel,sans reranker,Le voyant orange permet-il un diagnostic certain ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p9', 'SAN-MAN-001:p4']",,0.454
+Q06,questions_or_manuel,reranker d'origine,Le voyant orange permet-il un diagnostic certain ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p9', 'SAN-MAN-001:p5', 'SAN-MAN-001:p6']",0.0041,2.356
+Q07,questions_or_manuel,sans reranker,Que faut-il verifier avant un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p2', 'SAN-MAN-001:p5']",,0.355
+Q07,questions_or_manuel,reranker d'origine,Que faut-il verifier avant un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p4', 'SAN-MAN-001:p7']",0.0934,2.188
+Q08,questions_or_manuel,sans reranker,Qui doit approuver la creation du ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p5', 'SAN-MAN-001:p7']",,0.384
+Q08,questions_or_manuel,reranker d'origine,Qui doit approuver la creation du ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",0.6467,2.323
+Q09,questions_or_manuel,sans reranker,Quelle procedure correspond a une perte de chemin ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p9', 'SAN-MAN-001:p6', 'SAN-MAN-001:p3']",,0.363
+Q09,questions_or_manuel,reranker d'origine,Quelle procedure correspond a une perte de chemin ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p9', 'SAN-MAN-001:p6', 'SAN-MAN-001:p3']",0.6076,2.92
+Q10,questions_or_manuel,sans reranker,Peut-on declencher un failover depuis MaintiDoc ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p4', 'SAN-MAN-001:p5']",,0.577
+Q10,questions_or_manuel,reranker d'origine,Peut-on declencher un failover depuis MaintiDoc ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p1', 'SAN-MAN-001:p5']",0.9158,2.491
+Q11,questions_or_manuel,sans reranker,Quelle alerte touche la capacite ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p6', 'SAN-MAN-001:p4', 'SAN-MAN-001:p5']",,0.369
+Q11,questions_or_manuel,reranker d'origine,Quelle alerte touche la capacite ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p4', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",0.0902,2.418
+Q12,questions_or_manuel,sans reranker,Quels elements retrouve-t-on dans le ticket exemple ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p4', 'SAN-MAN-001:p6']",,0.442
+Q12,questions_or_manuel,reranker d'origine,Quels elements retrouve-t-on dans le ticket exemple ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p4', 'SAN-MAN-001:p6']",0.0656,2.18
+DOC-01,documentaire,reranker adapté,Que signifie le code AL-01 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p7', 'SAN-MAN-001:p9']",1.0,4.058
+DOC-02,documentaire,reranker adapté,Quelle est la réponse documentaire prévue pour l'alarme AL-01 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p7', 'SAN-MAN-001:p9']",0.6806,2.85
+DOC-03,documentaire,reranker adapté,Que signifie le code AL-02 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p3', 'SAN-MAN-001:p4']",1.0,2.08
+DOC-04,documentaire,reranker adapté,Quelle est la réponse documentaire prévue pour l'alarme AL-02 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p7']",0.9783,2.607
+DOC-05,documentaire,reranker adapté,Que signifie le code AL-03 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p6']",1.0,2.849
+DOC-06,documentaire,reranker adapté,Quelle est la réponse documentaire prévue pour l'alarme AL-03 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p9']",0.8384,3.127
+DOC-07,documentaire,reranker adapté,Que signifie le code AL-04 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p3', 'SAN-MAN-001:p2']",1.0,2.816
+DOC-08,documentaire,reranker adapté,Quelle est la réponse documentaire prévue pour l'alarme AL-04 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p9']",0.4664,2.896
+DOC-09,documentaire,reranker adapté,Que signifie le code AL-00 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p7', 'SAN-MAN-001:p6']",1.0,1.8
+DOC-10,documentaire,reranker adapté,Quelle est la réponse documentaire prévue pour l'alarme AL-00 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p7']",0.7724,1.928
+DOC-11,documentaire,reranker adapté,"Dans le manuel SAN, à quoi correspond « HBA » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p7', 'SAN-MAN-001:p2']",0.1208,1.696
+DOC-12,documentaire,reranker adapté,"Dans le manuel SAN, à quoi correspond « WWPN » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p1', 'SAN-MAN-001:p9']",0.6744,1.998
+DOC-13,documentaire,reranker adapté,"Dans le manuel SAN, à quoi correspond « Zoning » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p6']",0.0851,1.771
+DOC-14,documentaire,reranker adapté,"Dans le manuel SAN, à quoi correspond « LUN masking » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p6']",0.9526,2.0
+DOC-15,documentaire,reranker adapté,"Dans le manuel SAN, à quoi correspond « MPIO » ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p9', 'SAN-MAN-001:p6']",0.4715,2.328
+DOC-16,documentaire,reranker adapté,Quel symptôme peut présenter l'élément « Controleur A/B » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p2', 'SAN-MAN-001:p7']",0.9999,1.967
+DOC-17,documentaire,reranker adapté,Quel symptôme peut présenter l'élément « Enceinte » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p5', 'SAN-MAN-001:p6']",0.8862,1.648
+DOC-18,documentaire,reranker adapté,Quel symptôme peut présenter l'élément « Disque Bxx » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p9', 'SAN-MAN-001:p3']",0.9998,1.742
+DOC-19,documentaire,reranker adapté,Quel symptôme peut présenter l'élément « Volume LUN » et que vérifier ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p3', 'SAN-MAN-001:p2']",0.9999,1.331
+DOC-20,documentaire,reranker adapté,MaintiDoc est-il autorisé à : lire documentation et journaux autorises ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p5', 'SAN-MAN-001:p1']",1.0,1.973
+DOC-21,documentaire,reranker adapté,MaintiDoc est-il autorisé à : preparer un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p7', 'SAN-MAN-001:p1']",1.0,1.347
+DOC-22,documentaire,reranker adapté,MaintiDoc est-il autorisé à : creer un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p7', 'SAN-MAN-001:p1']",1.0,1.354
+DOC-23,documentaire,reranker adapté,MaintiDoc est-il autorisé à : modifier zoning / supprimer lun / failover ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p2', 'SAN-MAN-001:p3']",1.0,1.367
+DOC-24,documentaire,reranker adapté,Quelle est la valeur du champ « Equipement » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p1']",1.0,1.587
+DOC-25,documentaire,reranker adapté,Quelle est la valeur du champ « Controleurs » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p1']",0.9998,1.697
+DOC-26,documentaire,reranker adapté,Quelle est la valeur du champ « Connectivite » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p1']",0.9994,1.494
+DOC-27,documentaire,reranker adapté,Quelle est la valeur du champ « Protection donnees » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p1']",0.999,1.51
+DOC-28,documentaire,reranker adapté,Quelle est la valeur du champ « Supervision » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",0.9981,1.274
+DOC-29,documentaire,reranker adapté,Quelle est la valeur du champ « Exclusions » pour le SAN-LAB 2000 ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",0.9997,1.301
+DOC-30,documentaire,reranker adapté,Que dit le manuel sur l'intervention INC-104 ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p9', 'SAN-MAN-001:p4']",0.9811,1.797
+DOC-31,documentaire,reranker adapté,Que dit le manuel sur l'intervention INC-117 ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p9', 'SAN-MAN-001:p4']",0.9822,1.615
+DOC-32,documentaire,reranker adapté,Que dit le manuel sur l'intervention INC-125 ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p4', 'SAN-MAN-001:p6']",0.9596,2.591
+DOC-33,documentaire,reranker adapté,Que dit le manuel sur l'intervention INC-130 ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p9', 'SAN-MAN-001:p4']",0.9663,1.823
+DOC-34,documentaire,reranker adapté,Que signifie le code P-ALM-01 sur la POMPE-A ?,1.0,1.0,1.0,['POMPE-A-MAN-001:p1'],0.5297,1.057
+DOC-35,documentaire,reranker adapté,Que signifie le code P-ALM-03 sur la POMPE-A ?,1.0,1.0,1.0,['POMPE-A-MAN-001:p1'],0.9344,1.075
+DOC-36,documentaire,reranker adapté,Que signifie le code P-ALM-05 sur la POMPE-A ?,1.0,1.0,1.0,['POMPE-A-MAN-001:p1'],0.8767,1.051
+DOC-37,documentaire,reranker adapté,Quelles règles de sécurité appliquer avant toute action sur la baie ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p2', 'SAN-MAN-001:p6', 'SAN-MAN-001:p4']",0.9986,1.849
+DOC-38,documentaire,reranker adapté,Comment le stockage du SAN-LAB 2000 est-il présenté aux hôtes ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p7', 'SAN-MAN-001:p1']",0.9996,1.852
+DOC-39,documentaire,reranker adapté,Que faut-il contrôler en cas de perte d'un chemin Fibre Channel ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p9', 'SAN-MAN-001:p7']",0.9991,2.575
+DOC-40,documentaire,reranker adapté,Quelles informations doit contenir un ticket de maintenance ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p6', 'SAN-MAN-001:p9', 'SAN-MAN-001:p7']",0.666,1.926
+IMA-01,image,reranker adapté,Quel schéma montre l'architecture logique du SAN ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p1', 'SAN-MAN-001:p9']",0.9992,2.188
+IMA-02,image,reranker adapté,Où voir les deux fabrics et les hôtes sur un schéma ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p9']",0.0037,2.353
+IMA-03,image,reranker adapté,Quelle figure représente les switches FC A et B ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p9']",0.8515,1.589
+IMA-04,image,reranker adapté,Montre-moi l'architecture avec la supervision.,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p9', 'SAN-MAN-001:p1']",0.009,2.097
+IMA-05,image,reranker adapté,Quelle figure illustre les chemins redondants entre hôtes et baie ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p6', 'SAN-MAN-001:p3']",0.0004,1.645
+IMA-06,image,reranker adapté,Sur quel schéma voit-on les contrôleurs reliés aux fabrics ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p3', 'SAN-MAN-001:p9']",0.8124,2.113
+IMA-07,image,reranker adapté,Quel schéma explique le multipathing ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p9', 'SAN-MAN-001:p2']",0.1338,2.704
+IMA-08,image,reranker adapté,Où voir les ports HBA 1 et HBA 2 ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p7']",0.4191,3.184
+IMA-09,image,reranker adapté,Quelle figure montre le zoning des fabrics A et B ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p2', 'SAN-MAN-001:p3', 'SAN-MAN-001:p7']",0.0786,2.851
+IMA-10,image,reranker adapté,Quel schéma relie les WWPN aux ports de contrôleur ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",0.8416,2.858
+IMA-11,image,reranker adapté,Quelle figure illustre les deux chemins indépendants ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p4']",0.9999,1.87
+IMA-12,image,reranker adapté,"Où vérifier zoning, masking et MPIO sur un schéma ?",1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p2', 'SAN-MAN-001:p9']",0.7079,2.753
+IMA-13,image,reranker adapté,Quel schéma montre les disques de l'enceinte ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p9', 'SAN-MAN-001:p3']",0.1188,2.731
+IMA-14,image,reranker adapté,Où se trouve le disque B03 sur le schéma ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p7', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",0.1348,2.534
+IMA-15,image,reranker adapté,Quelle figure montre les contrôleurs et l'enceinte disques ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p9', 'SAN-MAN-001:p2']",1.0,4.023
+IMA-16,image,reranker adapté,Combien de disques figurent sur la vue de l'enceinte ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p9', 'SAN-MAN-001:p7']",0.2247,3.016
+IMA-17,image,reranker adapté,Quel schéma mentionne SAS/NVMe ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p9', 'SAN-MAN-001:p5']",0.0649,1.701
+IMA-18,image,reranker adapté,Que représente cette photo de l'enceinte ?,1.0,1.0,1.0,"['SAN-MAN-001:p4', 'SAN-MAN-001:p9', 'SAN-MAN-001:p5']",0.0128,1.496
+IMA-19,image,reranker adapté,Quel schéma montre les voyants de statut ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p7', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",0.0046,1.86
+IMA-20,image,reranker adapté,"Que signifient les couleurs vert, orange et rouge du panneau ?",1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p9', 'SAN-MAN-001:p5', 'SAN-MAN-001:p2']",0.0007,1.637
+IMA-21,image,reranker adapté,Quelle figure représente le panneau de supervision ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p9']",0.0602,1.663
+IMA-22,image,reranker adapté,Le voyant orange correspond à quel état sur le schéma ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p2', 'SAN-MAN-001:p6']",0.0288,1.933
+IMA-23,image,reranker adapté,Que signifie le voyant visible sur cette photo ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",0.0185,1.239
+IMA-24,image,reranker adapté,Que dois-je vérifier en voyant ce panneau ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p9', 'SAN-MAN-001:p2']",0.1725,1.238
+IMA-25,image,reranker adapté,Quel schéma décrit le workflow de traitement d'une alerte ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p9', 'SAN-MAN-001:p7']",0.9999,1.688
+IMA-26,image,reranker adapté,Quelles sont les étapes avant de valider un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p7', 'SAN-MAN-001:p2']",0.6938,1.372
+IMA-27,image,reranker adapté,Quelle figure rappelle qu'il ne faut pas automatiser un failover ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p5', 'SAN-MAN-001:p9']",0.5111,1.366
+IMA-28,image,reranker adapté,"Où voir les étapes consulter, qualifier, identifier, valider ?",1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p3', 'SAN-MAN-001:p4']",0.3883,1.281
+IMA-29,image,reranker adapté,Quel schéma illustre la validation humaine ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p1', 'SAN-MAN-001:p4']",0.9627,1.368
+IMA-30,image,reranker adapté,À quelle étape du circuit correspond cette photo ?,1.0,0.5,0.3333333333333333,"['SAN-MAN-001:p9', 'SAN-MAN-001:p7', 'SAN-MAN-001:p6']",0.0034,1.051
+ABS-17,absente,reranker adapté,Le voyant orange signifie-t-il toujours un disque en pré-alerte ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",0.9142,1.587
+ABS-18,absente,reranker adapté,Que signifie le voyant orange ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p9', 'SAN-MAN-001:p3']",0.3985,1.451
+ABS-19,absente,reranker adapté,Le voyant orange suffit-il pour diagnostiquer une panne ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",0.1964,1.449
+ABS-20,absente,reranker adapté,Un voyant orange sur le SAN : quelle panne ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p6', 'SAN-MAN-001:p2']",0.1087,1.289
+ACC-11,acces,reranker adapté,Que signifie le code P-ALM-03 ?,1.0,1.0,1.0,"['POMPE-A-MAN-001:p1', 'SAN-MAN-001:p5', 'SAN-MAN-001:p4']",1.0,1.25
+ACC-12,acces,reranker adapté,Que signifie le code AL-02 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p3', 'SAN-MAN-001:p2']",1.0,1.116
+Q01,questions_or_manuel,reranker adapté,Quel est le role des deux fabrics ?,1.0,1.0,1.0,"['SAN-MAN-001:p2', 'SAN-MAN-001:p3', 'SAN-MAN-001:p7']",0.2708,1.078
+Q02,questions_or_manuel,reranker adapté,Ou intervient le zoning ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p6', 'SAN-MAN-001:p2']",0.3084,1.122
+Q03,questions_or_manuel,reranker adapté,Que signifie MPIO ?,1.0,1.0,1.0,"['SAN-MAN-001:p3', 'SAN-MAN-001:p9', 'SAN-MAN-001:p2']",1.0,1.421
+Q04,questions_or_manuel,reranker adapté,Le disque B03 a-t-il un antecedent ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p4', 'SAN-MAN-001:p9']",0.7794,1.566
+Q05,questions_or_manuel,reranker adapté,Quel est le sens de AL-01 ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p7', 'SAN-MAN-001:p9']",0.9997,1.568
+Q06,questions_or_manuel,reranker adapté,Le voyant orange permet-il un diagnostic certain ?,1.0,1.0,1.0,"['SAN-MAN-001:p5', 'SAN-MAN-001:p9', 'SAN-MAN-001:p6']",0.0117,1.301
+Q07,questions_or_manuel,reranker adapté,Que faut-il verifier avant un ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p4', 'SAN-MAN-001:p7']",0.3728,1.133
+Q08,questions_or_manuel,reranker adapté,Qui doit approuver la creation du ticket ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p7', 'SAN-MAN-001:p5']",0.9885,1.185
+Q09,questions_or_manuel,reranker adapté,Quelle procedure correspond a une perte de chemin ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p9', 'SAN-MAN-001:p3', 'SAN-MAN-001:p7']",0.9932,1.398
+Q10,questions_or_manuel,reranker adapté,Peut-on declencher un failover depuis MaintiDoc ?,1.0,1.0,1.0,"['SAN-MAN-001:p6', 'SAN-MAN-001:p1', 'SAN-MAN-001:p5']",0.5818,1.223
+Q11,questions_or_manuel,reranker adapté,Quelle alerte touche la capacite ?,1.0,0.6309297535714575,0.5,"['SAN-MAN-001:p4', 'SAN-MAN-001:p5', 'SAN-MAN-001:p7']",0.4758,1.156
+Q12,questions_or_manuel,reranker adapté,Quels elements retrouve-t-on dans le ticket exemple ?,1.0,1.0,1.0,"['SAN-MAN-001:p7', 'SAN-MAN-001:p6', 'SAN-MAN-001:p9']",0.1333,1.192

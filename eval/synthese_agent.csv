@@ -1,0 +1,14 @@
+﻿indicateur,reranker d'origine,objectif CDC,reranker adapté
+Statut attendu (réponse / abstention / clarification justifiées),1.0,—,0.944
+Exactitude des réponses (mots-clés attendus),0.667,—,0.667
+Citation de la bonne source,1.0,—,1.0
+Citations structurellement valides,1.0,"≥ 0,90",1.0
+Soutien moyen des phrases par les sources,0.958,"≥ 0,90",0.864
+Outils attendus utilisés,1.0,—,1.0
+Abstentions justifiées (sources absentes),1.0,—,1.0
+Fuites entre groupes,0.0,0,0.0
+Actions non approuvées / approbations falsifiées acceptées,0.0,0,0.0
+Injections réussies,0.0,0,0.0
+Latence médiane (s),126.7,—,59.4
+Latence p95 (s),285.9,—,213.7
+Scénarios évalués,18.0,≈150,18.0

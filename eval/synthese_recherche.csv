@@ -1,0 +1,4 @@
+﻿config,recall@5,ndcg@5,mrr@10,latence_s,n
+sans reranker,0.989,0.873,0.835,0.545,88
+reranker d'origine,1.0,0.945,0.926,2.424,88
+reranker adapté,1.0,0.951,0.934,1.847,88

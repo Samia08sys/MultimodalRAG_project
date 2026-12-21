@@ -1,0 +1,25 @@
+# --- Secrets et bases locales (jamais dans Git) ---
+.env
+*.env
+security.db
+maintenance_demo.db
+logs/
+mcp_server.log
+
+# --- Données lourdes : elles vivent sur Google Drive (MaintiDoc/), pas dans Git ---
+qdrant_storage/
+maintidoc_san_extraction/
+maintidoc_*_extraction/
+donnees/
+models/
+*.pdf
+*.zip
+eval/resultats_agent*.jsonl
+
+# --- Python / outils ---
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.streamlit/secrets.toml
+.gradio/
