@@ -35,7 +35,8 @@ DRIVE_LAYOUT = {
 SYNC_DIRS = ("index", "bases", "sorties")
 
 # secrets lus dans les « Secrets » Colab (icône clé à gauche), jamais dans le code ni dans Git
-SECRET_NAMES = ("MAINTIDOC_MCP_SECRET", "MAINTIDOC_LOG_PEPPER", "MAINTIDOC_DEMO_PASSWORD", "LANGSMITH_API_KEY")
+SECRET_NAMES = ("MAINTIDOC_MCP_SECRET", "MAINTIDOC_LOG_PEPPER", "MAINTIDOC_DEMO_PASSWORD", "LANGSMITH_API_KEY",
+                "TELEGRAM_BOT_TOKEN", "TELEGRAM_ALLOWED_IDS")
 
 OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_MODEL = os.getenv("MAINTIDOC_MODEL", "qwen3-vl:4b-instruct")
@@ -102,7 +103,7 @@ def configurer_env() -> dict:
     os.environ.update({
         "MAINTIDOC_QDRANT_PATH": str(WORK_DIR / "index" / "qdrant_storage"),
         "MAINTIDOC_SECURITY_DB": str(WORK_DIR / "bases" / "security.db"),
-        "MAINTIDOC_MCP_DB": str(WORK_DIR / "bases" / "maintenance_demo.db"),
+        "MAINTIDOC_MCP_DB": str(WORK_DIR / "bases" / "astro_services.db"),
         "MAINTIDOC_DATA_DIR": str(DRIVE_ROOT / "donnees"),
         "MAINTIDOC_KEEP_ALIVE": "60m",
     })
@@ -119,6 +120,11 @@ def configurer_env() -> dict:
             found[name] = bool(value)
     except ImportError:                       # hors Colab : on garde ce que .env a chargé
         found = {name: bool(os.environ.get(name)) for name in SECRET_NAMES}
+    if found.get("LANGSMITH_API_KEY"):                 # traces LangChain / LangGraph envoyées à LangSmith
+        os.environ.setdefault("LANGSMITH_TRACING", "true")
+        os.environ.setdefault("LANGSMITH_PROJECT", "maintidoc-astro")
+    else:
+        os.environ["LANGSMITH_TRACING"] = "false"
     return found
 
 

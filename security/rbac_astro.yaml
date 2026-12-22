@@ -1,23 +1,29 @@
-# Politique d'accès MaintiDoc Astro (RBAC) — source unique pour l'index, l'agent et le serveur MCP.
+# Politique d'accès MaintiDoc Astro (RBAC) — source unique pour l'index, l'agent, le serveur MCP et l'interface.
 # Principes : moindre privilège, séparation des tâches (quatre yeux), besoin d'en connaître.
-version: rbac_astro_v1
+version: rbac_astro_v2
 
 roles:
   apprenant:
     description: Étudiant, stagiaire ou médiateur en formation
     groupes: [cours, exercices, missions]
-    permissions: [doc:read, demande:create, demandes:read_own]
+    permissions: [doc:read, image:read, catalogue:read, demande:create, demandes:read_own]
   formateur:
     description: Formateur expert (enseignant ou astronome référent)
     groupes: [cours, exercices, missions, enseignants]
-    permissions: [doc:read, demande:create, demandes:read, demande:approve]
+    permissions: [doc:read, image:read, catalogue:read, demande:create, demandes:read, demande:decide]
   admin:
     description: Administrateur de la plateforme (exploitation et sécurité) — ne lit pas les corrigés
     groupes: [cours, exercices, missions]
-    permissions: [doc:read, audit:read, security_log:read, corpus:ingest, users:manage, eval:read]
+    permissions: [doc:read, image:read, catalogue:read, demandes:read, audit:read, security:read, index:stats,
+                  eval:read, users:manage]
 
-# Règle des quatre yeux : une demande n'est jamais approuvée par la personne qui l'a créée.
+# Règle des quatre yeux : une demande n'est jamais décidée par la personne qui l'a créée.
 four_eyes: true
+
+types_demandes:
+  acces_corrige: Accès au corrigé d'un exercice (décision d'un formateur)
+  seance_observation: Réservation d'une séance d'observation au télescope pédagogique
+  signalement_erreur: Signalement d'une erreur dans un document ou une réponse
 
 groupes_documentaires:
   cours: Notions d'astronomie (FR)
@@ -25,9 +31,12 @@ groupes_documentaires:
   enseignants: Corrigés et guides de l'enseignant (FR) — formateurs uniquement
   missions: Hubble et Webb (NASA, EN)
 
-comptes_demo: [apprenant, formateur, admin]
+comptes_demo:
+  - {id: apprenant, nom: Apprenant, role: apprenant}
+  - {id: formateur, nom: Formateur expert, role: formateur}
+  - {id: admin, nom: Administrateur plateforme, role: admin}
 quotas:
-  requests_per_hour: 30
+  requests_per_hour: 60
 login:
   max_failed_attempts: 5
   lockout_minutes: 15

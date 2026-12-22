@@ -1,0 +1,191 @@
+"""MaintiDoc Astro — bot Telegram avec avatar parlant (étape 7).
+
+Le professeur écrit, envoie un message vocal ou une bulle vidéo au bot ; le bot :
+  1. vérifie que l'expéditeur est autorisé (liste d'identifiants Telegram, secret TELEGRAM_ALLOWED_IDS) ;
+  2. transcrit la voix (faster-whisper, langue détectée automatiquement) ;
+  3. pose la question à l'orchestrateur (mêmes sous-agents, mêmes contrôles d'accès que l'interface Gradio) ;
+  4. répond par écrit (avec sources) PUIS par une bulle vidéo de l'avatar qui lit la réponse.
+Une demande (corrigé, séance…) est confirmée par des boutons « Confirmer / Annuler » : approbation humaine.
+
+Limite assumée : l'API des bots Telegram ne permet pas à un bot de décrocher un APPEL vidéo en direct (WhatsApp
+Business non plus pour un avatar vidéo). La démonstration réaliste est donc un échange par messages vocaux /
+vidéo, avec une réponse vidéo de l'avatar en ~20 à 60 s.
+
+Secrets : TELEGRAM_BOT_TOKEN (de @BotFather), TELEGRAM_ALLOWED_IDS (ex. « 123456789,987654321 »).
+Rôle du compte du bot : TELEGRAM_ROLE (défaut « apprenant », moindre privilège).
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import tempfile
+import threading
+from pathlib import Path
+
+import astro_security as S
+import astro_avatar as AV
+
+ROLE = os.getenv("TELEGRAM_ROLE", "apprenant")
+WHISPER_MODEL = os.getenv("MAINTIDOC_WHISPER", "small")
+_whisper = None
+
+
+def allowed_ids() -> set[int]:
+    raw = os.getenv("TELEGRAM_ALLOWED_IDS", "")
+    return {int(x) for x in raw.replace(";", ",").split(",") if x.strip().lstrip("-").isdigit()}
+
+
+def transcribe(path: str) -> tuple[str, str]:
+    global _whisper
+    if _whisper is None:
+        import torch
+        from faster_whisper import WhisperModel
+        cuda = torch.cuda.is_available()
+        _whisper = WhisperModel(WHISPER_MODEL, device="cuda" if cuda else "cpu", compute_type="float16" if cuda else "int8")
+    segments, info = _whisper.transcribe(path, vad_filter=True, beam_size=1)
+    text = " ".join(s.text.strip() for s in segments).strip()
+    return text, ("en" if info.language == "en" else "fr")
+
+
+class AstroTelegramBot:
+    def __init__(self, assistant, token: str | None = None, avatar_image: str | None = None, video: bool = True):
+        self.assistant = assistant
+        self.token = token or os.environ.get("TELEGRAM_BOT_TOKEN", "")
+        if not self.token:
+            raise ValueError("Secret TELEGRAM_BOT_TOKEN manquant (créer le bot avec @BotFather).")
+        self.avatar_image, self.video = avatar_image, video
+        self.pending: dict[str, dict] = {}            # clé courte -> {thread_id, brouillon, chat_id}
+        self._loop, self._app, self._thread = None, None, None
+
+    def _principal(self, tg_user) -> S.Principal:
+        return S.service_principal(f"telegram.{tg_user.id}", f"Telegram {tg_user.first_name or tg_user.id}", ROLE)
+
+    # ------------------------------------------------------------------------------------ handlers
+    async def _guard(self, update) -> bool:
+        uid = update.effective_user.id if update.effective_user else None
+        if uid not in allowed_ids():
+            S.log_event("telegram_denied", f"telegram.{uid}", reason="not_allowlisted")
+            await update.effective_message.reply_text(
+                "Accès non autorisé à ce bot. Communiquez cet identifiant à l'administratrice : " + str(uid))
+            return False
+        return True
+
+    async def start(self, update, context):
+        if not await self._guard(update):
+            return
+        await update.message.reply_text(
+            "Bonjour, je suis l'avatar IA de MaintiDoc Astro. Posez votre question d'astronomie par écrit, par "
+            "message vocal ou en bulle vidéo (français ou anglais) : je réponds par écrit avec les sources, puis en "
+            "vidéo. /id affiche votre identifiant Telegram.")
+
+    async def show_id(self, update, context):
+        await update.message.reply_text(f"Votre identifiant Telegram : {update.effective_user.id}")
+
+    async def on_message(self, update, context):
+        if not await self._guard(update):
+            return
+        msg = update.effective_message
+        lang_hint = None
+        if msg.voice or msg.video_note or msg.audio or msg.video:
+            media = msg.voice or msg.video_note or msg.audio or msg.video
+            await msg.chat.send_action("typing")
+            f = await media.get_file()
+            path = Path(tempfile.mkdtemp()) / "entree"
+            await f.download_to_drive(str(path))
+            question, lang_hint = await asyncio.to_thread(transcribe, str(path))
+            if not question:
+                await msg.reply_text("Je n'ai pas compris l'audio, pouvez-vous répéter ?")
+                return
+            await msg.reply_text(f"🎙️ « {question} »")
+        else:
+            question = (msg.text or "").strip()
+        if not question:
+            return
+        await msg.chat.send_action("typing")
+        p = self._principal(update.effective_user)
+        res = await asyncio.to_thread(self.assistant.ask, p, question)
+        await self._reply(update, res, lang_hint or res.get("langue") or "fr")
+
+    async def _reply(self, update, res: dict, lang: str):
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+        msg = update.effective_message
+        if res.get("en_attente"):
+            d = res["en_attente"]["brouillon"]
+            key = res["thread_id"][:8]
+            self.pending[key] = {"thread_id": res["thread_id"], "brouillon": d, "user": update.effective_user.id}
+            kb = InlineKeyboardMarkup([[InlineKeyboardButton("✅ Confirmer", callback_data=f"ok:{key}"),
+                                        InlineKeyboardButton("❌ Annuler", callback_data=f"no:{key}")]])
+            await msg.reply_text(f"Demande préparée — {d['libelle']}\nObjet : {d['objet']}\n{d['description'][:300]}\n\n"
+                                 "Rien n'est envoyé sans votre confirmation.", reply_markup=kb)
+            return
+        text = res.get("reponse") or "…"
+        src = [f"[{e['ref']}] {e.get('titre', e['document_id'])} p.{e['page']}" for e in (res.get("evidence") or [])[:4]]
+        await msg.reply_text(text + ("\n\nSources :\n" + "\n".join(src) if src else ""))
+        for im in (res.get("images") or [])[:2]:
+            if im.get("image_path") and os.path.exists(im["image_path"]):
+                with open(im["image_path"], "rb") as fh:
+                    await msg.reply_photo(fh, caption=f"[{im['ref']}] {im['document_id']} p.{im['page']}"[:200])
+        if self.video and res.get("statut") in ("ok", "extractif", "abstention"):
+            await msg.chat.send_action("record_video_note")
+            try:
+                out = await asyncio.to_thread(AV.make_avatar_video, text, lang, self.avatar_image)
+                with open(out["video"], "rb") as fh:
+                    await msg.reply_video_note(fh, length=AV.SIZE)
+            except Exception as exc:
+                S.log_event("avatar_failed", None, reason=type(exc).__name__)
+                await msg.reply_text("(La vidéo de l'avatar n'a pas pu être produite ; la réponse écrite fait foi.)")
+
+    async def on_button(self, update, context):
+        q = update.callback_query
+        await q.answer()
+        action, key = (q.data or ":").split(":", 1)
+        item = self.pending.pop(key, None)
+        if not item or item["user"] != update.effective_user.id:
+            await q.edit_message_text("Cette demande n'est plus en attente.")
+            return
+        p = self._principal(update.effective_user)
+        res = await asyncio.to_thread(self.assistant.resume, p, item["thread_id"], action == "ok",
+                                      item["brouillon"] if action == "ok" else None)
+        await q.edit_message_text(res.get("reponse") or "…")
+
+    # ------------------------------------------------------------------------------------ cycle de vie
+    def _build(self):
+        from telegram.ext import Application, CallbackQueryHandler, CommandHandler, MessageHandler, filters
+        app = Application.builder().token(self.token).build()
+        app.add_handler(CommandHandler("start", self.start))
+        app.add_handler(CommandHandler("id", self.show_id))
+        app.add_handler(CallbackQueryHandler(self.on_button))
+        app.add_handler(MessageHandler((filters.TEXT & ~filters.COMMAND) | filters.VOICE | filters.VIDEO_NOTE |
+                                       filters.AUDIO | filters.VIDEO, self.on_message))
+        return app
+
+    def start_background(self):
+        """Démarre le bot dans un thread (Colab : la cellule rend la main, l'interface Gradio reste utilisable)."""
+        ready = threading.Event()
+
+        async def main():
+            self._app = self._build()
+            await self._app.initialize()
+            await self._app.start()
+            await self._app.updater.start_polling(drop_pending_updates=True)
+            ready.set()
+            self._stop = asyncio.Event()
+            await self._stop.wait()
+            await self._app.updater.stop()
+            await self._app.stop()
+            await self._app.shutdown()
+
+        def run():
+            self._loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(self._loop)
+            self._loop.run_until_complete(main())
+
+        self._thread = threading.Thread(target=run, daemon=True)
+        self._thread.start()
+        ready.wait(30)
+        return self
+
+    def stop(self):
+        if self._loop and getattr(self, "_stop", None):
+            self._loop.call_soon_threadsafe(self._stop.set)
+            self._thread.join(15)

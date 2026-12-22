@@ -1,0 +1,25 @@
+# Déploiement sur un serveur avec GPU NVIDIA (≥ 16 Go VRAM, ≥ 30 Go disque) — pas sur le PC (10 Go libres).
+# Secrets : fichier .env à côté de ce fichier (jamais dans Git) avec MAINTIDOC_MCP_SECRET, MAINTIDOC_LOG_PEPPER,
+# MAINTIDOC_DEMO_PASSWORD, LANGSMITH_API_KEY (option), TELEGRAM_BOT_TOKEN / TELEGRAM_ALLOWED_IDS (option).
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes: [ollama:/root/.ollama]
+    deploy: {resources: {reservations: {devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]}}}
+    restart: unless-stopped
+  mcp:                                   # serveur MCP officiel : service séparé, non exposé à l'extérieur
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    command: ["python", "astro_mcp_server.py", "--host", "0.0.0.0", "--port", "8765"]
+    env_file: .env
+    volumes: [data:/data]
+    restart: unless-stopped
+  app:                                   # Gradio + orchestrateur LangGraph (+ bot Telegram si jeton présent)
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    env_file: .env
+    environment: [MAINTIDOC_SHARE=false]
+    volumes: [data:/data]
+    ports: ["127.0.0.1:7860:7860"]       # derrière un reverse proxy HTTPS (Caddy / Nginx)
+    depends_on: [ollama, mcp]
+    deploy: {resources: {reservations: {devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]}}}
+    restart: unless-stopped
+volumes: {ollama: {}, data: {}}
