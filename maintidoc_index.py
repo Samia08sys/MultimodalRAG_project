@@ -40,6 +40,9 @@ CLIP_TEXT_MODEL = "sentence-transformers/clip-ViT-B-32-multilingual-v1"
 CHUNK_CHARS = 900                       # taille cible d'un passage
 MIN_IMAGE_SIDE = 150                    # px : en dessous = icône, puce, logo
 MAX_IMAGE_REPEAT = 3                    # une même image sur > 3 pages = logo / bandeau
+TABLE_MIN_DRAWINGS = 4                  # un tableau a au moins quelques traits
+TABLE_MAX_DRAWINGS = 3000               # au-delà : illustration vectorielle, pas un tableau
+MAX_IMAGE_PIXELS = 80_000_000           # image géante (affiche) : réduite avant décodage complet si possible
 VECTOR_PAGE_DRAWINGS = 60               # page « dessinée » (diagramme, carte) sans grande image -> rendu de page
 
 # pages de crédits, colophons, mentions légales : jamais indexées
@@ -133,11 +136,20 @@ def extract_document(row: dict, data_dir: Path = C.DATA_DIR, images_dir: Path = 
         pinfo = {**base, "page": p, "access_groups": [group]}
         pages.append({"page": p, "groupe": group, "chars": len(full)})
 
-        # --- tableaux (texte relu cellule par cellule)
+        # nombre de tracés vectoriels (compté une fois : sert aux tableaux et aux rendus de page)
         try:
-            found = page.find_tables().tables
+            n_draw = len(page.get_cdrawings())
         except Exception:
-            found = []
+            n_draw = 0
+
+        # --- tableaux : seulement si la page a des traits, et pas une illustration de milliers de tracés
+        #     (find_tables sur ces pages est très lent et peut saturer la mémoire)
+        found = []
+        if TABLE_MIN_DRAWINGS <= n_draw <= TABLE_MAX_DRAWINGS:
+            try:
+                found = page.find_tables().tables
+            except Exception:
+                found = []
         boxes = [pymupdf.Rect(t.bbox) for t in found]
         for k, t in enumerate(found, 1):
             rows = [[_clean(page.get_textbox(pymupdf.Rect(c))) if c else "" for c in r.cells] for r in t.rows]
@@ -187,6 +199,8 @@ def extract_document(row: dict, data_dir: Path = C.DATA_DIR, images_dir: Path = 
             except Exception:
                 continue
             w, h = payload.get("width", 0), payload.get("height", 0)
+            if w * h > MAX_IMAGE_PIXELS and payload.get("ext") not in ("jpeg", "jpg", "jpx"):
+                continue                                          # image non JPEG géante : trop coûteuse
             if min(w, h) < MIN_IMAGE_SIDE or max(w, h) / max(min(w, h), 1) > 6:
                 continue
             rects = page.get_image_rects(xref)
@@ -200,10 +214,6 @@ def extract_document(row: dict, data_dir: Path = C.DATA_DIR, images_dir: Path = 
                            "image_sha256": hashlib.sha256(payload["image"]).hexdigest()})
 
         # --- pages dessinées en vectoriel (diagrammes HR, cartes du ciel) : rendu de la page entière
-        try:
-            n_draw = len(page.get_drawings())
-        except Exception:
-            n_draw = 0
         if n_draw >= VECTOR_PAGE_DRAWINGS and not any(i["page"] == p for i in images):
             eid = f"p{p:03d}_render"
             img_path = images_dir / doc_id / f"{eid}.jpg"
@@ -212,6 +222,11 @@ def extract_document(row: dict, data_dir: Path = C.DATA_DIR, images_dir: Path = 
                            "caption": (section or full[:120]).replace("\n", " "), "context": full[:500],
                            "width": None, "height": None, "image_sha256": None})
     doc.close()
+    del data
+    try:
+        pymupdf.TOOLS.store_shrink(100)
+    except Exception:
+        pass
 
     # doublons d'images entre pages (même contenu) : on garde la première
     first, uniq = set(), []
@@ -228,7 +243,10 @@ def extract_document(row: dict, data_dir: Path = C.DATA_DIR, images_dir: Path = 
 def _save_image(raw: bytes, path: Path, max_side: int = 1024) -> None:
     """JPEG 85, 1024 px max : ~150 Ko par image, l'index tient sur Drive (≈ 150 Mo pour ~900 images)."""
     from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
     im = Image.open(io.BytesIO(raw))
+    if im.format == "JPEG":
+        im.draft("RGB", (max_side, max_side))                     # décodage directement à taille réduite
     im = im.convert("RGB")
     im.thumbnail((max_side, max_side))
     im.save(path, format="JPEG", quality=85)
@@ -488,3 +506,69 @@ class AstroIndex:
                 if offset is None:
                     break
         return [{"document_id": d, "groupe": g, "langue": l, **c} for (d, g, l), c in sorted(rows.items())]
+
+
+# ============================================== 6. EXTRACTION ISOLÉE ET REPRISE ==========
+EXTRACT_DIR = INDEX_DIR / "extraction"
+
+
+def extract_all(rows, teacher_overrides: dict | None = None, timeout: int = 900, force: bool = False):
+    """Extrait chaque document dans un PROCESSUS SÉPARÉ : sa mémoire est rendue au système à la fin,
+    un document problématique ne fait pas tomber la session. Le résultat est écrit en JSON :
+    si la session redémarre, les documents déjà faits ne sont pas refaits."""
+    import json
+    import subprocess
+    import sys
+    import time
+    teacher_overrides = teacher_overrides or {}
+    EXTRACT_DIR.mkdir(parents=True, exist_ok=True)
+    out, t0 = {}, time.time()
+    for i, r in enumerate(rows, 1):
+        doc_id, t1 = r["id"], time.time()
+        target = EXTRACT_DIR / f"{doc_id}.json"
+        tf = teacher_overrides.get(doc_id)
+        if target.exists() and not force:
+            ex = json.loads(target.read_text(encoding="utf-8"))
+            if ex.get("teacher_forced_value") == tf:
+                out[doc_id] = ex
+                print(f"[{i:02d}/{len(rows)}] {doc_id:<28} déjà extrait", flush=True)
+                continue
+        cmd = [sys.executable, str(Path(__file__).resolve()), "extract", doc_id]
+        if tf is not None:
+            cmd += ["--teacher-from", str(tf)]
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+            status = "ok" if res.returncode == 0 and target.exists() else f"ÉCHEC (code {res.returncode})"
+            if status != "ok":
+                print(res.stderr[-800:])
+        except subprocess.TimeoutExpired:
+            status = f"ÉCHEC (plus de {timeout} s)"
+        if status == "ok":
+            out[doc_id] = json.loads(target.read_text(encoding="utf-8"))
+            n_img = len(out[doc_id]["images"])
+            print(f"[{i:02d}/{len(rows)}] {doc_id:<28} {len(out[doc_id]['pages']):>4} p {n_img:>4} img "
+                  f"{time.time() - t1:6.1f} s  (total {time.time() - t0:5.0f} s)", flush=True)
+        else:
+            print(f"[{i:02d}/{len(rows)}] {doc_id:<28} {status}", flush=True)
+    return out
+
+
+def _cli():
+    import argparse
+    import json
+    ap = argparse.ArgumentParser()
+    ap.add_argument("action", choices=["extract"])
+    ap.add_argument("doc_id")
+    ap.add_argument("--teacher-from", type=int, default=None)
+    a = ap.parse_args()
+    row = next(r for r in C.load_manifest() if r["id"] == a.doc_id)
+    ex = extract_document(row, teacher_from=a.teacher_from)
+    ex["teacher_forced_value"] = a.teacher_from
+    EXTRACT_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = EXTRACT_DIR / f"{a.doc_id}.json.tmp"
+    tmp.write_text(json.dumps(ex, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(EXTRACT_DIR / f"{a.doc_id}.json")
+
+
+if __name__ == "__main__":
+    _cli()

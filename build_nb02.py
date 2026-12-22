@@ -59,7 +59,7 @@ print(len(rows), "documents ; index :", X.QDRANT_PATH)
 """)
 
 md("""
-## 2. Extraction des 25 documents
+## 2. Extraction des 25 documents (CPU, ~5–15 min la 1ʳᵉ fois, progression affichée)
 
 `pages_ignorées` = colophons et pages de crédits ; `guide_enseignant_dès` = première page rangée dans `enseignants`.
 """)
@@ -68,11 +68,16 @@ code("""
 # (ex. {"ESO-EX1-SUPERNOVA": 15}) et relancer cette cellule. None = détection automatique.
 GUIDE_ENSEIGNANT_DES = {}
 
+# Un processus par document (la mémoire est libérée après chacun) ; résultats gardés sur disque :
+# après un redémarrage, relancer les sections 0, 1 et 2 -> les documents déjà faits sont sautés.
 t0 = time.time()
-extracted, report = {}, []
+extracted = X.extract_all(rows, GUIDE_ENSEIGNANT_DES)
+manquants = [r["id"] for r in rows if r["id"] not in extracted]
+report = []
 for r in rows:
-    ex = X.extract_document(r, teacher_from=GUIDE_ENSEIGNANT_DES.get(r["id"]))
-    extracted[r["id"]] = ex
+    if r["id"] not in extracted:
+        continue
+    ex = extracted[r["id"]]
     groups = pd.Series([p["groupe"] for p in ex["pages"]]).value_counts().to_dict()
     report.append({"id": r["id"], "groupe": r["groupe"], "langue": r["langue"], "pages": len(ex["pages"]),
                    "pages_ignorées": ex["skipped_pages"], "guide_enseignant_dès": ex["teacher_from"],
@@ -80,9 +85,10 @@ for r in rows:
                    "images": sum(i["modality"] == "image" for i in ex["images"]),
                    "rendus_page": sum(i["modality"] == "page_render" for i in ex["images"]), "pages_par_groupe": groups})
 rep = pd.DataFrame(report)
-print(f"Extraction : {time.time() - t0:.0f} s")
+print(f"Extraction : {time.time() - t0:.0f} s ; manquants : {manquants or 'aucun'}")
 display(rep)
 print(rep[["passages", "tableaux", "images", "rendus_page"]].sum().to_dict())
+print(MC.sauvegarder())   # l'extraction est mise à l'abri sur Drive tout de suite
 """)
 
 md("""
@@ -121,6 +127,8 @@ code("""
 idx = X.AstroIndex(); idx.ensure()
 t0, log = time.time(), []
 for r in rows:
+    if r["id"] not in extracted:
+        continue
     texts, visuals = X.build_elements(extracted[r["id"]])
     res = idx.sync_document(texts, visuals, emb, clip_image)
     log.append({"id": r["id"], **{f"texte_{k}": v for k, v in res.get(X.TEXT_COLLECTION, {}).items()},
