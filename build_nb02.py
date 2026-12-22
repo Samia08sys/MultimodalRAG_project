@@ -139,6 +139,9 @@ print(f"Modèles chargés sur {emb.device} en {time.time() - t0:.0f} s")
 
 md("## 5. Indexation (seuls les éléments nouveaux ou modifiés sont encodés)")
 code("""
+# garde-fou : pas d'indexation tant qu'un livret ESO n'a pas sa frontière exercices / corrigés
+sans_frontiere = [d for d in sorted(X.TEACHER_DOCS) if not extracted.get(d, {}).get("teacher_from")]
+assert not sans_frontiere, f"Frontière manquante pour {sans_frontiere} : corriger GUIDE_ENSEIGNANT_DES (section 2)"
 idx = X.AstroIndex(); idx.ensure()
 t0, log = time.time(), []
 for r in rows:
@@ -194,18 +197,22 @@ Une même question sur les corrigés, posée avec les groupes de chaque rôle : 
 des résultats du groupe `enseignants`. L'**admin** n'y a pas accès (besoin d'en connaître).
 """)
 code("""
-q = "Solution et corrigé de l'exercice : quelle distance faut-il trouver ?"
+questions = ["Solution et corrigé de l'exercice : quelle distance faut-il trouver ?",
+             "A l'attention du professeur : réponses aux objectifs",
+             "Quelle est la réponse attendue pour l'objectif 4 sur M100 ?",
+             "Correction de l'exercice sur la supernova 1987A"]
 rows_ = []
 for role, groups in G.items():
-    hits = idx.search_text(q, emb, groups, top_k=20)
-    rows_.append({"rôle": role, "groupes": ", ".join(groups),
-                  "résultats_corrigés": sum("enseignants" in h["access_groups"] for h in hits),
-                  "points_corrigés_accessibles": idx.count(X.TEXT_COLLECTION, groups=["enseignants"]) if "enseignants" in groups else 0})
-acc = pd.DataFrame(rows_)
+    fuites = sum("enseignants" in h["access_groups"] for q in questions for h in idx.search_text(q, emb, groups, top_k=20))
+    rows_.append({"rôle": role, "groupes": ", ".join(groups), "résultats_corrigés (4 questions, top 20)": fuites,
+                  "points_corrigés_accessibles": idx.count(X.TEXT_COLLECTION, groups=[g for g in groups if g == "enseignants"])
+                  if "enseignants" in groups else 0})
+acc = pd.DataFrame(rows_).set_index("rôle")
 display(acc)
-ok = acc.set_index("rôle").loc[["apprenant", "admin"], "résultats_corrigés"].sum() == 0 and \\
-     acc.set_index("rôle").loc["formateur", "résultats_corrigés"] > 0
-print("✅ Cloisonnement respecté" if ok else "❌ Cloisonnement à revoir : m'envoyer ce tableau")
+col = "résultats_corrigés (4 questions, top 20)"
+ok = acc.loc[["apprenant", "admin"], col].sum() == 0 and acc.loc["formateur", col] > 0
+print("✅ Cloisonnement respecté : seuls les formateurs atteignent les corrigés" if ok
+      else "❌ Cloisonnement à revoir : m'envoyer ce tableau")
 """)
 
 md("## 9. Sauvegarde sur Drive (à faire avant de fermer)")

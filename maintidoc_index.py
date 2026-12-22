@@ -33,7 +33,7 @@ IMAGES_DIR = INDEX_DIR / "images"
 TEXT_COLLECTION = "astro_text"          # dense « dense » (BGE-M3, 1024) + creux « bm25 »
 VISUAL_COLLECTION = "astro_visual"      # CLIP image (512)
 INDEX_VERSION = "astro-v1"
-EXTRACT_VERSION = 2                     # à augmenter quand l'extraction change : les JSON en cache sont refaits
+EXTRACT_VERSION = 3                     # à augmenter quand l'extraction change : les JSON en cache sont refaits
 BGE_MODEL = "BAAI/bge-m3"
 CLIP_IMAGE_MODEL = "sentence-transformers/clip-ViT-B-32"
 CLIP_TEXT_MODEL = "sentence-transformers/clip-ViT-B-32-multilingual-v1"
@@ -51,6 +51,7 @@ SKIP_PAGE_RE = re.compile(r"^\s*(colophon|cr[ée]dits?|mentions l[ée]gales|impr
 # début du guide de l'enseignant dans les livrets d'exercices ESA/ESO
 TEACHER_RE = re.compile(r"guide\s+(?:de\s+l['’]\s*|du\s+|des\s+|pour\s+l['’]\s*|pour\s+les?\s+)?(?:enseignants?|professeurs?)"
                         r"|teacher['’]?s?\s+guide|\bcorrig[ée]s?\b|\bsolutions?\s+(?:des|aux|de\s+l)"
+                        r"|[àa]\s+l['’]\s*attention\s+(?:du|des)\s+(?:professeurs?|enseignants?)"
                         r"|\bpour\s+l['’]\s*enseignant|\br[ée]ponses?\s+aux\s+(?:questions|t[âa]ches)", re.I)
 TEACHER_DOCS = {"ESO-EX1-SUPERNOVA", "ESO-EX2-CEPHEIDES", "ESO-EX3-OEIL-DE-CHAT", "ESO-EX4-AMAS"}
 
@@ -132,6 +133,9 @@ def extract_document(row: dict, data_dir: Path = C.DATA_DIR, images_dir: Path = 
         if SKIP_PAGE_RE.search(full[:400]):
             skipped.append(p)
             continue
+        # livrets ESO : tout ce qui suit le colophon est le guide de l'enseignant (règle de structure, en secours)
+        if doc_id in TEACHER_DOCS and not forced and teacher_from is None and skipped and p > skipped[-1] > 3:
+            teacher_from = p
         if doc_id in TEACHER_DOCS and not forced and teacher_from is None and p >= 3:
             titles = " ".join(b["text"] for b in blocks if b["size"] >= body + 2 or (b["bold"] and len(b["text"]) < 90))
             if TEACHER_RE.search(titles):
