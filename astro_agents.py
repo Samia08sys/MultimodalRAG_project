@@ -104,16 +104,26 @@ def _ctx(config) -> "Runtime":
     return config["configurable"]["runtime"]
 
 
+LLM_TIMEOUT_S = float(os.getenv("MAINTIDOC_LLM_TIMEOUT", "90"))
+MAX_TOKENS = int(os.getenv("MAINTIDOC_MAX_TOKENS", "450"))
+
+
+def make_llms():
+    """Modèles LangChain bornés : longueur maximale (num_predict) ET délai maximal par appel. Sans ces bornes, le
+    mode JSON d'Ollama peut boucler (espaces / retours à la ligne sans fin) et bloquer le graphe."""
+    from langchain_ollama import ChatOllama
+    kw = dict(model=MODEL, base_url=OLLAMA_URL, temperature=0, num_ctx=6144, num_predict=MAX_TOKENS,
+              repeat_penalty=1.1, keep_alive="60m", client_kwargs={"timeout": LLM_TIMEOUT_S})
+    return ChatOllama(**kw), ChatOllama(format="json", **kw)
+
+
 class Runtime:
     """Ressources partagées : moteur de recherche, client MCP, modèles LangChain."""
 
     def __init__(self, search: AstroSearch, mcp, llm=None, llm_json=None, vlm_describe: bool = True):
         self.search, self.mcp, self.vlm_describe = search, mcp, vlm_describe
         if llm is None:
-            from langchain_ollama import ChatOllama
-            llm = ChatOllama(model=MODEL, base_url=OLLAMA_URL, temperature=0, num_ctx=8192, keep_alive="60m")
-            llm_json = ChatOllama(model=MODEL, base_url=OLLAMA_URL, temperature=0, num_ctx=8192, format="json",
-                                  keep_alive="60m")
+            llm, llm_json = make_llms()
         self.llm, self.llm_json = llm, llm_json or llm
 
 
@@ -259,7 +269,10 @@ def doc_rediger(state: AgentState, config) -> dict:
     src_lang = _src_lang(ev)
     msgs = [SystemMessage(ANSWER_PROMPT.format(version=PROMPT_VERSION, langue=LANG_NAME[src_lang])),
             HumanMessage(f"QUESTION : {state['question']}\n\n{_sources_block(ev)}")]
-    out = _json(rt.llm_json.invoke(msgs).content)
+    try:
+        out = _json(rt.llm_json.invoke(msgs).content)
+    except Exception as exc:                                   # délai dépassé, modèle indisponible…
+        return {"reponse_source": "", "citations": [], "trace": [f"documentaire:rédaction_échec({type(exc).__name__})"]}
     allowed = {e["ref"] for e in ev}
     cites = [c for c in out.get("citations", []) if c in allowed] or sorted(set(re.findall(r"\[(S\d+)\]", out.get("reponse", ""))) & allowed)
     return {"reponse_source": (out.get("reponse") or "").strip(), "citations": cites,
@@ -319,8 +332,11 @@ def doc_apres_extraire(state: AgentState) -> str:
 
 def doc_traduire(state: AgentState, config) -> dict:
     rt = _ctx(config)
-    out = _json(rt.llm_json.invoke([SystemMessage(TRANSLATE_PROMPT.format(langue=LANG_NAME[state["langue"]])),
-                                    HumanMessage(state["reponse_source"])]).content)
+    try:
+        out = _json(rt.llm_json.invoke([SystemMessage(TRANSLATE_PROMPT.format(langue=LANG_NAME[state["langue"]])),
+                                        HumanMessage(state["reponse_source"])]).content)
+    except Exception:
+        out = {}
     tr = (out.get("traduction") or "").strip()
     refs_ok = set(re.findall(r"\[S\d+\]", tr)) == set(re.findall(r"\[S\d+\]", state["reponse_source"]))
     return {"reponse": tr if tr and refs_ok else state["reponse_source"],
