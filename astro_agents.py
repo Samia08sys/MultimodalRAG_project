@@ -296,8 +296,13 @@ def _support(rt: Runtime, answer: str, evidence: list[dict]) -> dict:
             words = [w for w in re.findall(r"\w{4,}", plain.lower())]
             best = sum(w in src for w in words) / max(1, len(words))
         nums = [n for n in re.findall(r"\d+(?:[.,]\d+)?", plain) if n not in " ".join(by_ref[r]["excerpt"] for r in refs)]
-        rows.append({"phrase": s, "refs": refs, "soutien": round(best, 3), "nombres_absents": nums,
-                     "soutenue": best >= SENTENCE_SUPPORT and not nums})
+        best_ref = refs[0]
+        if rt.search.reranker is not None and len(refs) > 1:
+            vals = [float(x) for x in scores]
+            best_ref = refs[vals.index(max(vals))]
+        rows.append({"phrase": s, "refs": refs, "meilleure_source": best_ref, "soutien": round(best, 3),
+                     "nombres_absents": nums, "soutenue": best >= SENTENCE_SUPPORT and not nums,
+                     "citee": bool(re.findall(r"\[(S\d+)\]", s))})
     rate = sum(r["soutenue"] for r in rows) / len(rows) if rows else 0.0
     return {"phrases": rows, "taux_soutien": round(rate, 2), "citations_ok": all(r["refs"] for r in rows)}
 
@@ -306,9 +311,17 @@ def doc_verifier(state: AgentState, config) -> dict:
     rt = _ctx(config)
     ans = state.get("reponse_source", "")
     ver = _support(rt, ans, state["evidence"]) if ans else {"phrases": [], "taux_soutien": 0.0, "citations_ok": False}
-    ok = bool(ans) and ver["taux_soutien"] >= SUPPORT_MIN and bool(state.get("citations"))
-    return {"verification": ver, "statut": "ok" if ok else "extractif",
-            "trace": [f"documentaire:vérification(soutien {ver['taux_soutien']:.0%})"]}
+    out = {}
+    if ans and ver["taux_soutien"] >= SUPPORT_MIN and not state.get("citations"):
+        # réponse soutenue mais sans références : on cite pour chaque phrase la source qui la soutient le mieux
+        cited = []
+        for r in ver["phrases"]:
+            cited.append(r["phrase"] if r["citee"] else f"{r['phrase'].rstrip()} [{r['meilleure_source']}]")
+        out = {"reponse_source": " ".join(cited), "citations": sorted({r["meilleure_source"] for r in ver["phrases"]})}
+    ok = bool(ans) and ver["taux_soutien"] >= SUPPORT_MIN and bool(out.get("citations") or state.get("citations"))
+    note = ", citations ajoutées" if out else ""
+    return {**out, "verification": ver, "statut": "ok" if ok else "extractif",
+            "trace": [f"documentaire:vérification(soutien {ver['taux_soutien']:.0%}{note})"]}
 
 
 def doc_apres_verif(state: AgentState) -> str:
@@ -450,8 +463,19 @@ LABELS = {"acces_corrige": "Accès à un corrigé", "seance_observation": "Séan
           "signalement_erreur": "Signalement d'erreur"}
 
 
+EXERCICES = [(r"c[ée]ph[ée]ides?|m\s?100\b", "Exercice 2 — Distance de M100 (Céphéides)"),
+             (r"supernova|sn\s?1987", "Exercice 1 — Supernova SN 1987A"),
+             (r"[œo]e?il de chat|cat'?s eye|ngc\s?6543", "Exercice 3 — Nébuleuse de l'Œil de Chat"),
+             (r"amas|m\s?12\b|cluster", "Exercice 4 — Amas globulaire M12")]
+
+
 def _object_name(q: str) -> str:
-    ents = [e for e in X.entities(q) if not e.startswith(("FIG", "TAB"))]
+    if re.search(r"corrig|solution|exercice|exercise", q, re.I):
+        for rx, label in EXERCICES:
+            if re.search(rx, q, re.I):
+                return label
+    q2 = re.sub(r"\bsupernova\s+(\d{4}[a-z]{0,2})\b", r"SN \1", q, flags=re.I)
+    ents = [e for e in X.entities(q2) if not e.startswith(("FIG", "TAB"))]
     if ents:
         return ents[0]
     m = re.search(r"\b(ESO-EX\d|exercice\s*\d|ex\.?\s*\d)\b", q, re.I)
@@ -594,7 +618,8 @@ def agent_admin(state: AgentState, config) -> dict:
 
 # ==================================================================== CONTRÔLE DE SORTIE =========
 def controle_sortie(state: AgentState, config) -> dict:
-    rep = state.get("reponse") or ""
+    rep = re.sub(r"[\ue000-\uf8ff\u25af\ufffd]", " ", state.get("reponse") or "")      # pictogrammes de police PDF
+    rep = re.sub(r"[ \t]{2,}", " ", rep)
     allowed = " ".join(e.get("source_url", "") or "" for e in state.get("evidence") or [])
     rep, issues = S.output_guard(rep, allowed)
     try:

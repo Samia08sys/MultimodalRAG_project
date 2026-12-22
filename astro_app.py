@@ -354,7 +354,7 @@ def _sources_html(res: dict) -> str:
     for e in ev:
         g = (e.get("access_groups") or ["?"])[0]
         score = float(e.get("rerank_score") or 0)
-        exc = _esc((e.get("excerpt") or "")[:300].replace("\n", " "))
+        exc = _esc(re.sub(r"[\ue000-\uf8ff\u25af]", " ", (e.get("excerpt") or "")[:300]).replace("\n", " "))
         cards.append(
             f'<div class="src-card"><div class="head"><span><span class="ref">[{_esc(e["ref"])}]</span>'
             f'{_esc(e.get("titre") or e["document_id"])}</span><span>p. {_esc(e["page"])}</span></div>'
