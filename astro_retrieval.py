@@ -119,14 +119,25 @@ class AstroSearch:
                 images.append({k: item.get(k) for k in ("document_id", "page", "image_path", "caption", "ref")})
         return {"evidence": texts, "images": images, "best_score": float(best), "weak": best < min_score}
 
+    @staticmethod
+    def visual_query(q: str) -> str:
+        """« Montre-moi une image de la nébuleuse de l'Œil de Chat » -> « nébuleuse de l'Œil de Chat »."""
+        q = re.sub(r"\b(montre[- ]?moi|affiche[- ]?moi|montrez[- ]?moi|show me|find|trouve[- ]?moi|je veux voir|"
+                   r"peux[- ]tu (me )?montrer|can you show( me)?)\b", " ", q, flags=re.I)
+        q = re.sub(r"\b(une|des|les|la|le|an?|the|some)?\s*(images?|photos?|pictures?|illustrations?|figures?)\s*"
+                   r"(de la|de l['’]|du|des|de|d['’]|of( the)?)?\s*", " ", q, flags=re.I)
+        return re.sub(r"\s+", " ", q).strip(" ?.!") or q
+
     @traceable(name="recherche_images", run_type="retriever")
     def search_images(self, query: str, groups: list[str], top_k: int = 4) -> list[dict]:
-        """Texte -> images (CLIP multilingue), recoupé avec les descriptions de figures (BGE-M3 + reranker)."""
+        """Texte -> images (CLIP multilingue), recoupé avec les descriptions de figures (BGE-M3 + reranker)
+        et un bonus lexical sur les noms propres de la demande (« Œil de Chat », « Sombrero », « M100 »)."""
+        query = self.visual_query(query)
         found = {}
         if self.clip_text is not None:
             for h in self.index.search_images(query, self.clip_text, groups, top_k=top_k * 2):
                 found[(h["document_id"], h["element_id"])] = {**h, "clip": h["score"]}
-        for h in self.index.search_text(query, self.embedder, groups, top_k=20):
+        for h in self.index.search_text(query, self.embedder, groups, top_k=40):
             if h["modality"] == "figure" and h.get("parent_id"):
                 key = (h["document_id"], h["parent_id"])
                 found.setdefault(key, {**h, "element_id": h["parent_id"], "clip": 0.0})["desc"] = h["text"]
@@ -134,8 +145,10 @@ class AstroSearch:
         for c in cands:
             c["text"] = c.get("desc") or f"{c.get('caption', '')} {c.get('context', '')}".strip() or c.get("titre", "")
         ranked = self.rerank(query, cands)
-        for c in ranked:          # score combiné : pertinence de la description + similarité visuelle CLIP
-            c["score_final"] = round(0.7 * c["rerank_score"] + 0.3 * max(0.0, (c["clip"] - 0.15) * 4), 4)
+        key_terms = {t for t in X.terms(query) if len(t) > 3 or any(ch.isdigit() for ch in t)}
+        for c in ranked:          # pertinence de la description + similarité visuelle CLIP + noms propres retrouvés
+            lex = len(key_terms & set(X.terms(c["text"]))) / len(key_terms) if key_terms else 0.0
+            c["score_final"] = round(0.55 * c["rerank_score"] + 0.2 * max(0.0, (c["clip"] - 0.15) * 4) + 0.25 * lex, 4)
         return sorted(ranked, key=lambda c: -c["score_final"])[:top_k]
 
     @traceable(name="recherche_par_photo", run_type="retriever")

@@ -1,4 +1,4 @@
-"""MaintiDoc Astro — avatar parlant (étape 7) : texte -> voix -> vidéo de l'avatar.
+"""AstroCrew (projet MaintiDoc Astro) — avatar parlant (étape 7) : texte -> voix -> vidéo de l'avatar.
 
 Chaîne :
   1. texte de la réponse nettoyé pour l'oral (références [S1], markdown, URL retirés ; ≤ ~55 s de parole) ;
@@ -79,7 +79,7 @@ def _duration(path: Path) -> float:
         return 0.0
 
 
-def video_photo(image: Path, audio: Path, out_mp4: Path, label: str = "avatar IA · MaintiDoc Astro") -> Path:
+def video_photo(image: Path, audio: Path, out_mp4: Path, label: str = "avatar IA · AstroCrew") -> Path:
     """Photo animée (zoom lent) + halo pulsé par le volume + forme d'onde + mention « avatar IA »."""
     dur = max(1.0, _duration(audio))
     frames = int(dur * 25) + 25

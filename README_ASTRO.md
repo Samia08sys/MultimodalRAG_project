@@ -1,4 +1,4 @@
-# MaintiDoc Astro (v2)
+# AstroCrew — MaintiDoc Astro (v2)
 
 Assistant multimodal d'astronomie : 25 documents (FR/EN, texte, tableaux, images), un orchestrateur et des
 sous-agents LangGraph, un serveur MCP officiel, des traces LangSmith, une interface Gradio et un avatar vidéo

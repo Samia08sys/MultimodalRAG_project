@@ -1,4 +1,4 @@
-"""MaintiDoc Astro — bot Telegram avec avatar parlant (étape 7).
+"""AstroCrew (projet MaintiDoc Astro) — bot Telegram avec avatar parlant (étape 7).
 
 Le professeur écrit, envoie un message vocal ou une bulle vidéo au bot ; le bot :
   1. vérifie que l'expéditeur est autorisé (liste d'identifiants Telegram, secret TELEGRAM_ALLOWED_IDS) ;
@@ -74,7 +74,7 @@ class AstroTelegramBot:
         if not await self._guard(update):
             return
         await update.message.reply_text(
-            "Bonjour, je suis l'avatar IA de MaintiDoc Astro. Posez votre question d'astronomie par écrit, par "
+            "Bonjour, je suis l'avatar IA de AstroCrew. Posez votre question d'astronomie par écrit, par "
             "message vocal ou en bulle vidéo (français ou anglais) : je réponds par écrit avec les sources, puis en "
             "vidéo. /id affiche votre identifiant Telegram.")
 
