@@ -86,19 +86,36 @@ class AstroSearch:
             h["rerank_score"] = round(s if 0 <= s <= 1 else _sigmoid(s), 4)
         return sorted(hits, key=lambda h: -h["rerank_score"])
 
+    @staticmethod
+    def fuse(ranked: list[dict], w_rerank: float = 0.7) -> list[dict]:
+        """Score final = 0,7 × reranker (normalisé sur la liste) + 0,3 × rang de la recherche hybride.
+        Quand le reranker hésite (scores faibles et serrés), le rang hybride départage ; le seuil d'abstention
+        reste appliqué sur le score BRUT du reranker (`rerank_score`)."""
+        if not ranked:
+            return ranked
+        hi, lo = max(h["rerank_score"] for h in ranked), min(h["rerank_score"] for h in ranked)
+        n = len(ranked)
+        for h in ranked:
+            r_norm = (h["rerank_score"] - lo) / (hi - lo) if hi > lo else 1.0
+            h_norm = 1 - (h.get("hybrid_rank", n) - 1) / max(1, n - 1)
+            h["fusion_score"] = round(w_rerank * r_norm + (1 - w_rerank) * h_norm, 4)
+        return sorted(ranked, key=lambda h: -h["fusion_score"])
+
     @traceable(name="recherche_hybride_rerank", run_type="retriever")
     def search(self, question: str, groups: list[str], top_k: int = 16, modalities: set[str] | None = None) -> dict:
         t0 = time.perf_counter()
         hits = self.index.search_text(question, self.embedder, groups, top_k=top_k)
         if modalities:
             hits = [h for h in hits if h["modality"] in modalities]
-        ranked = self.rerank(question, hits)
+        for i, h in enumerate(hits):
+            h["hybrid_rank"] = i + 1
+        ranked = self.fuse(self.rerank(question, hits))
         sel = self.select(ranked)
         return {**sel, "ranked": ranked, "latency_s": round(time.perf_counter() - t0, 2)}
 
     def select(self, ranked: list[dict], max_items=MAX_EVIDENCE, max_chars=EVIDENCE_CHARS, min_score=MIN_SCORE) -> dict:
         texts, images, used, seen = [], [], 0, set()
-        best = ranked[0]["rerank_score"] if ranked else 0.0
+        best = max((h["rerank_score"] for h in ranked), default=0.0)
         for h in ranked:
             if len(texts) >= max_items or used >= max_chars or h["rerank_score"] < min_score:
                 break
@@ -146,9 +163,16 @@ class AstroSearch:
             c["text"] = c.get("desc") or f"{c.get('caption', '')} {c.get('context', '')}".strip() or c.get("titre", "")
         ranked = self.rerank(query, cands)
         key_terms = {t for t in X.terms(query) if len(t) > 3 or any(ch.isdigit() for ch in t)}
-        for c in ranked:          # pertinence de la description + similarité visuelle CLIP + noms propres retrouvés
-            lex = len(key_terms & set(X.terms(c["text"]))) / len(key_terms) if key_terms else 0.0
-            c["score_final"] = round(0.55 * c["rerank_score"] + 0.2 * max(0.0, (c["clip"] - 0.15) * 4) + 0.25 * lex, 4)
+        def lex(text: str) -> float:
+            return len(key_terms & set(X.terms(text or ""))) / len(key_terms) if key_terms else 0.0
+        for c in ranked:
+            # noms retrouvés DANS la légende ou le texte de l'image (fort) ; dans le texte voisin seulement (faible) ;
+            # une image sans légende ni texte lu n'est appuyée que par sa page -> pénalité
+            own = f"{c.get('caption', '')} {c.get('ocr', '')}"
+            lex_own, lex_ctx = lex(own), lex(c.get("context", ""))
+            no_label = 0.0 if own.strip() else 0.12
+            c["score_final"] = round(0.45 * c["rerank_score"] + 0.25 * max(0.0, (c["clip"] - 0.15) * 4)
+                                     + 0.25 * lex_own + 0.05 * lex_ctx - no_label, 4)
         return sorted(ranked, key=lambda c: -c["score_final"])[:top_k]
 
     @traceable(name="recherche_par_photo", run_type="retriever")

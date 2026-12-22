@@ -45,6 +45,7 @@ MODEL = os.getenv("MAINTIDOC_MODEL", "qwen3-vl:4b-instruct")
 OLLAMA_URL = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
 PROMPT_VERSION = "astro_v1"
 SUPPORT_MIN = float(os.getenv("MAINTIDOC_SUPPORT_MIN", "0.6"))     # part minimale de phrases soutenues
+VISUAL_KEEP_RATIO = 0.7                                             # image gardée si ≥ 70 % du score de la meilleure
 SENTENCE_SUPPORT = 0.25                                             # soutien minimal d'une phrase (cross-encoder)
 LANG_NAME = {"fr": "français", "en": "anglais"}
 
@@ -317,15 +318,34 @@ def doc_apres_verif(state: AgentState) -> str:
 
 
 def doc_extraire(state: AgentState, config) -> dict:
-    """Repli sans génération : les 2 meilleurs extraits, cités (toujours fidèles aux sources)."""
-    lines = []
-    for e in state["evidence"][:2]:
-        txt = re.sub(r"^Image \(page \d+\)\s*:?\s*|\bContexte\s*:\s*", " ", e["excerpt"])   # étiquettes internes
+    """Repli sans génération : les 2 ou 3 PHRASES des sources qui répondent le mieux à la question (classées par le
+    reranker), citées. Les consignes d'exercice (« Calculez… », « Objectif 5… ») sont écartées si possible."""
+    rt = _ctx(config)
+    cands = []
+    for e in state["evidence"][:4]:
+        txt = re.sub(r"^Image \(page \d+\)\s*:?\s*|\b(Contexte|Texte dans l['’]image)\s*:\s*", " ", e["excerpt"])
         txt = re.sub(r"\s+", " ", txt).strip()
-        sents = [s for s in re.split(r"(?<=[.!?])\s+", txt) if len(s) > 25][:2]
-        lines.append(f"« {' '.join(sents) or txt[:300]} » [{e['ref']}]")
-    return {"reponse_source": "\n".join(lines), "citations": [e["ref"] for e in state["evidence"][:2]],
-            "trace": ["documentaire:repli_extractif"]}
+        for sent in re.split(r"(?<=[.!?])\s+", txt):
+            sent = sent.strip(" ?")
+            if 40 <= len(sent) <= 400:
+                consigne = bool(re.match(r"^(objectif|calculez|mesurez|d[ée]terminez|tracez|utilisez|estimez|compute|"
+                                         r"calculate|measure|use)\b", sent, re.I))
+                cands.append({"phrase": sent, "ref": e["ref"], "consigne": consigne})
+    if cands and rt.search.reranker is not None:
+        scores = rt.search.reranker.predict([(state["question"], c["phrase"]) for c in cands], show_progress_bar=False)
+        for c, sc in zip(cands, scores):
+            c["score"] = float(sc) - (0.3 if c["consigne"] else 0.0)
+    else:
+        for i, c in enumerate(cands):
+            c["score"] = -i - (10 if c["consigne"] else 0)
+    best = sorted(cands, key=lambda c: -c["score"])[:3]
+    best.sort(key=lambda c: cands.index(c))                     # ordre de lecture d'origine
+    if not best:
+        e = state["evidence"][0]
+        best = [{"phrase": e["excerpt"][:300], "ref": e["ref"]}]
+    lines = [f"« {c['phrase']} » [{c['ref']}]" for c in best]
+    return {"reponse_source": "\n".join(lines), "citations": sorted({c["ref"] for c in best}),
+            "trace": ["documentaire:repli_extractif(phrases les plus pertinentes)"]}
 
 
 def doc_apres_extraire(state: AgentState) -> str:
@@ -386,7 +406,13 @@ def agent_visuel(state: AgentState, config) -> dict:
     else:
         hits = rt.search.search_images(state["question"], p.groups)
         mode = "texte"
-    hits = [h for h in hits if h.get("image_path") and os.path.exists(h["image_path"])][:3]
+    hits = [h for h in hits if h.get("image_path") and os.path.exists(h["image_path"])]
+    if mode == "texte" and hits:
+        # n'afficher que les images proches de la meilleure : une image sans rapport (portrait, logo de page) ne
+        # passe pas, même si elle vient du bon document
+        top_score = hits[0].get("score_final", 0)
+        hits = [h for h in hits if h.get("score_final", 0) >= max(0.25, VISUAL_KEEP_RATIO * top_score)] or hits[:1]
+    hits = hits[:3]
     if not hits:
         return {"statut": "abstention", "reponse": T["abstain"][lang], "images": [], "trace": [f"visuel:{mode}:aucune"]}
     images = [{"document_id": h["document_id"], "page": h["page"], "image_path": h["image_path"],
