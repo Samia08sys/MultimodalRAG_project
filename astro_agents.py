@@ -320,8 +320,10 @@ def doc_extraire(state: AgentState, config) -> dict:
     """Repli sans génération : les 2 meilleurs extraits, cités (toujours fidèles aux sources)."""
     lines = []
     for e in state["evidence"][:2]:
-        sents = [s for s in re.split(r"(?<=[.!?])\s+", e["excerpt"]) if len(s) > 25][:2]
-        lines.append(f"« {' '.join(sents) or e['excerpt'][:300]} » [{e['ref']}]")
+        txt = re.sub(r"^Image \(page \d+\)\s*:?\s*|\bContexte\s*:\s*", " ", e["excerpt"])   # étiquettes internes
+        txt = re.sub(r"\s+", " ", txt).strip()
+        sents = [s for s in re.split(r"(?<=[.!?])\s+", txt) if len(s) > 25][:2]
+        lines.append(f"« {' '.join(sents) or txt[:300]} » [{e['ref']}]")
     return {"reponse_source": "\n".join(lines), "citations": [e["ref"] for e in state["evidence"][:2]],
             "trace": ["documentaire:repli_extractif"]}
 

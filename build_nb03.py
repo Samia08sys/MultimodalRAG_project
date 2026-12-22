@@ -56,6 +56,10 @@ if r.returncode != 0:
     raise RuntimeError(r.stderr[-2000:])
 %cd {CODE_DIR}
 !git log --oneline -1
+import shutil as _sh
+if _sh.which("nvidia-smi") is None:
+    raise RuntimeError("PAS DE GPU : Exécution › Modifier le type d'exécution › T4 GPU, puis relancer. "
+                       "Sur CPU, chaque réponse dépasse 90 s et le modèle n'arrive pas à rédiger.")
 !nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 """)
 
