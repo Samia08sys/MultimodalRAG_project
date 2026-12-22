@@ -9,6 +9,7 @@ sentence-transformers>=3.0
 transformers>=4.44
 huggingface_hub>=0.24
 qdrant-client>=1.10
+rapidocr-onnxruntime>=1.2   # OCR des images (1.2.3 : seule version installable sous Python 3.13)
 # LangChain / LangGraph / LangSmith
 langchain-core>=0.3
 langchain-ollama>=0.2

@@ -310,7 +310,9 @@ def build_elements(ex: dict) -> tuple[list[dict], list[dict]]:
     visuals = []
     for im in ex["images"]:
         desc = "\n".join(x for x in (f"Image (page {im['page']}) : {im['caption']}" if im["caption"] else
-                                     f"Image (page {im['page']})", f"Contexte : {im['context']}" if im["context"] else "")
+                                     f"Image (page {im['page']})",
+                                     f"Texte dans l'image : {im['ocr']}" if im.get("ocr") else "",
+                                     f"Contexte : {im['context']}" if im["context"] else "")
                          if x)
         # chaque image a aussi une DESCRIPTION textuelle indexée : retrouvable par une question en mots
         texts.append({**{k: v for k, v in im.items() if k not in ("context",)}, "element_id": f"{im['element_id']}_desc",
@@ -618,3 +620,60 @@ def teacher_diagnostic(row: dict, data_dir: Path = C.DATA_DIR) -> list[dict]:
                     "mots_clés": ", ".join(sorted({m.group(0).lower() for m in kw.finditer(full)}))})
     doc.close()
     return out
+
+
+# ============================================================ 7. OCR DES IMAGES (RapidOCR) ==========
+OCR_CACHE = EXTRACT_DIR / "ocr_cache.json"
+OCR_MIN_SCORE = 0.6
+OCR_MAX_CHARS = 500
+OCR_MAX_BOXES = 60          # au-delà : photo de champ d'étoiles ou texture (des centaines de « boîtes » sans texte)
+_ocr_engine = None
+
+
+def _ocr_text(path: str) -> str:
+    """Texte lu dans une image (noms d'étoiles d'une carte, axes d'un diagramme, annotations d'une figure)."""
+    global _ocr_engine
+    if _ocr_engine is None:
+        from rapidocr_onnxruntime import RapidOCR
+        _ocr_engine = RapidOCR()
+    img = _ocr_engine.load_img(path)
+    boxes, _ = _ocr_engine.text_detector(img)               # 1) détection seule (rapide)
+    if boxes is None or len(boxes) == 0 or len(boxes) > OCR_MAX_BOXES:
+        return ""                                           # pas de texte, ou champ d'étoiles / bruit : on saute
+    result, _ = _ocr_engine(path)                           # 2) reconnaissance seulement si l'image a du texte
+    words = [r[1].strip() for r in (result or []) if len(r) >= 3 and float(r[2]) >= OCR_MIN_SCORE and len(r[1].strip()) >= 2]
+    return _clean(" ".join(words))[:OCR_MAX_CHARS]
+
+
+def ocr_images(extracted: dict, progress: bool = True) -> dict:
+    """Ajoute `ocr` à chaque image extraite. Cache par empreinte du fichier : une image déjà lue ne l'est plus,
+    même si l'extraction est refaite. Les JSON d'extraction sont mis à jour (reprise après coupure)."""
+    import json
+    import time
+    cache = json.loads(OCR_CACHE.read_text(encoding="utf-8")) if OCR_CACHE.is_file() else {}
+    stats, t0 = {"images": 0, "lues": 0, "avec_texte": 0}, time.time()
+    for n, (doc_id, ex) in enumerate(extracted.items(), 1):
+        changed = False
+        for im in ex["images"]:
+            stats["images"] += 1
+            p = im.get("image_path")
+            if not p or not Path(p).is_file():
+                continue
+            key = hashlib.sha256(Path(p).read_bytes()).hexdigest()[:24]
+            if key not in cache:
+                try:
+                    cache[key] = _ocr_text(p)
+                except Exception:
+                    cache[key] = ""
+                stats["lues"] += 1
+            if im.get("ocr") != cache[key]:
+                im["ocr"], changed = cache[key], True
+            stats["avec_texte"] += bool(cache[key])
+        if changed:
+            (EXTRACT_DIR / f"{doc_id}.json").write_text(json.dumps(ex, ensure_ascii=False), encoding="utf-8")
+            OCR_CACHE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+        if progress:
+            print(f"[{n:02d}/{len(extracted)}] {doc_id:<28} {len(ex['images']):>4} images  (total {time.time() - t0:5.0f} s)", flush=True)
+    OCR_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    OCR_CACHE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+    return stats

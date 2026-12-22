@@ -57,10 +57,18 @@ if r.returncode != 0:
 %cd {CODE_DIR}
 !git log --oneline -1
 import shutil as _sh
-if _sh.which("nvidia-smi") is None:
-    raise RuntimeError("PAS DE GPU : Exécution › Modifier le type d'exécution › T4 GPU, puis relancer. "
-                       "Sur CPU, chaque réponse dépasse 90 s et le modèle n'arrive pas à rédiger.")
-!nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+GPU = _sh.which("nvidia-smi") is not None
+if GPU:
+    !nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+    os.environ.pop("MAINTIDOC_MODEL", None)                  # modèle complet : qwen3-vl:4b-instruct (texte + vision)
+    os.environ["MAINTIDOC_LLM_TIMEOUT"] = "90"
+    print("MODE GPU — modèle complet avec vision")
+else:
+    # Mode PROCESSEUR (tests) : petit modèle texte, délai allongé, pas de description d'image par le modèle.
+    # Pour la DÉMO : Exécution › Modifier le type d'exécution › T4 GPU, puis tout relancer depuis la section 0.
+    os.environ["MAINTIDOC_MODEL"] = "qwen2.5:1.5b-instruct"
+    os.environ["MAINTIDOC_LLM_TIMEOUT"] = "180"
+    print("⚠ MODE PROCESSEUR (pas de GPU) — modèle qwen2.5:1.5b-instruct, réponses plus lentes, sans vision")
 """)
 
 md("## 1. Environnement, secrets, restauration de l'index et des bases")
@@ -75,10 +83,10 @@ print("LangSmith :", "activé, projet " + os.environ.get("LANGSMITH_PROJECT", ""
       else "désactivé (pas de LANGSMITH_API_KEY)")
 """)
 
-md("## 2. Modèle (Ollama, GPU) — qwen3-vl:4b-instruct : texte + vision")
+md("## 2. Modèle (Ollama) — GPU : qwen3-vl:4b-instruct (texte + vision) · processeur : qwen2.5:1.5b-instruct")
 code("""
 print(MC.installer_ollama()); MC.demarrer_ollama()
-print("téléchargement :", MC.assurer_modele(), "s"); print(MC.test_modele())
+print("téléchargement :", MC.assurer_modele(MC.DEFAULT_MODEL), "s"); print(MC.test_modele(MC.DEFAULT_MODEL))
 """)
 
 md("## 3. Comptes (mots de passe hachés scrypt ; groupes déduits du rôle)")
@@ -115,11 +123,15 @@ print("Client MCP connecté ; outils exposés :", mcp.tools)
 
 md("## 5. Orchestrateur + sous-agents (LangGraph) — chargement des modèles de recherche")
 code("""
+_ft = MC.DRIVE_ROOT / "modeles" / "reranker-astro"          # reranker fine-tuné (notebook 04), s'il existe
+if (_ft / "config.json").is_file():
+    os.environ["MAINTIDOC_RERANKER"] = str(_ft)
+print("Reranker :", os.environ.get("MAINTIDOC_RERANKER", "modèle d'origine (mmarco)"))
 from astro_retrieval import AstroSearch
 import astro_agents as A
 t0 = time.time()
 search = AstroSearch.load()                                   # BGE-M3 + CLIP + reranker sur GPU
-assistant = A.Assistant(A.Runtime(search, mcp))
+assistant = A.Assistant(A.Runtime(search, mcp, vlm_describe=GPU))   # description d'image : GPU seulement
 print(f"Prêt en {time.time() - t0:.0f} s — modèle {A.MODEL}")
 P = {u["id"]: S.login(u["id"], os.environ["MAINTIDOC_DEMO_PASSWORD"]) for u in S.policy()["comptes_demo"]}
 """)

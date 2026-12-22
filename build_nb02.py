@@ -14,12 +14,12 @@ def code(t):
 
 
 md("""
-# MaintiDoc Astro — 02 · Indexation multilingue des 25 documents (étape 1b)
+# MaintiDoc Astro — 02 · Indexation multilingue des 25 documents (étape 1b, avec OCR)
 
 **Exécution › Modifier le type d'exécution › T4 GPU.** Durée : 10 à 20 min la première fois, ~1 min ensuite
 (seuls les éléments nouveaux ou modifiés sont ré-encodés).
 
-1. extraction des 25 PDF (passages, tableaux, images utiles, rendus de pages dessinées) ;
+1. extraction des 25 PDF (passages, tableaux, images utiles, rendus de pages dessinées) + OCR des images ;
 2. **contrôle humain** du découpage des guides de l'enseignant (groupe `enseignants`) ;
 3. index Qdrant : texte hybride (BGE-M3 + BM25) et images (CLIP), sur GPU ;
 4. tests : recherche FR ⇄ EN, objets du ciel, images, **cloisonnement par rôle** ;
@@ -90,6 +90,21 @@ print(f"Extraction : {time.time() - t0:.0f} s ; manquants : {manquants or 'aucun
 display(rep)
 print(rep[["passages", "tableaux", "images", "rendus_page"]].sum().to_dict())
 print(MC.sauvegarder())   # l'extraction est mise à l'abri sur Drive tout de suite
+""")
+
+md("""
+## 2 bis. OCR des images (RapidOCR) — texte écrit DANS les images
+
+Noms d'étoiles d'une carte du ciel, axes d'un diagramme H-R, annotations des figures : ajoutés à la description
+de chaque image (donc retrouvables par une question en mots). ~5 à 10 min la première fois, puis mis en cache.
+""")
+code("""
+import subprocess, sys
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "rapidocr-onnxruntime>=1.2"], check=True)
+st = X.ocr_images(extracted)
+print(st)
+exemples = [(d, im["page"], im["ocr"][:120]) for d, ex in extracted.items() for im in ex["images"] if im.get("ocr")][:12]
+display(pd.DataFrame(exemples, columns=["document", "page", "texte lu dans l'image"]))
 """)
 
 md("""

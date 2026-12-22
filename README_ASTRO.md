@@ -42,12 +42,12 @@ Le schéma exact du graphe (sous-graphes dépliés) est produit par le notebook 
 
 | Ticket / exigence | Réalisation v2 | Fichiers |
 |---|---|---|
-| 1 · Stockage vectoriel | Qdrant hybride, 2 collections, identifiants stables (uuid5), ré-indexation incrémentale par empreinte, **filtre d'accès dans Qdrant** | `maintidoc_index.py`, notebook 02 |
+| 1 · Stockage vectoriel | Qdrant hybride, 2 collections, identifiants stables (uuid5), ré-indexation incrémentale par empreinte, **filtre d'accès dans Qdrant**, **OCR des images (RapidOCR)** ajouté aux descriptions de figures | `maintidoc_index.py`, notebook 02 |
 | 2 · Recherche | Hybride RRF + reranker multilingue + sélection des preuves + seuil d'abstention calibré ; images par texte ou par photo | `astro_retrieval.py` |
 | 3 · Orchestration LangGraph | **Orchestrateur + 4 sous-agents** (2 en sous-graphes), interruption pour l'approbation humaine, checkpoint | `astro_agents.py` |
 | 4 · MCP | **Serveur MCP officiel (API bas niveau, pas FastMCP)**, transport Streamable HTTP, service séparé ; client HTTP | `astro_mcp_server.py`, `astro_mcp_client.py` |
 | 5 · Sécurité | scrypt + verrouillage, jeton HMAC à durée limitée, RBAC à 3 rôles (groupes déduits du rôle), **4 yeux**, injection (question, documents, sorties d'outils), filtre de sortie, journal pseudonymisé, quotas | `astro_security.py`, `security/rbac_astro.yaml` |
-| 6 · Évaluation | 25 questions de référence (9 catégories), 10 métriques, calibrage du seuil, **expérience LangSmith** | `astro_eval.py`, `eval/astro_gold.jsonl` |
+| 6 · Évaluation et fine-tuning | 25 questions de référence (9 catégories), 10 métriques, calibrage du seuil, **expérience LangSmith** ; **fine-tuning complet du reranker** (paires générées du corpus FR/EN, négatifs difficiles, corrigés exclus), mesuré avant/après | `astro_eval.py`, `eval/astro_gold.jsonl`, `astro_finetune.py`, notebook 04 |
 | 7 · Déploiement | Colab GPU (notebook 03, lien Gradio) ; serveur : `deploy/docker-compose.yml` (ollama + mcp + app) | `serve.py`, `deploy/` |
 | Dataset de 25 documents | ESO, IAU, ESA, NASA (licences vérifiées, OpenStax exclu) | `corpus/manifeste.csv` |
 | LangChain + LangGraph + LangSmith | ChatOllama, Retriever LangChain, StateGraph, `@traceable`, dataset et expérience | `astro_retrieval.py`, `astro_agents.py`, `astro_eval.py` |
@@ -64,7 +64,8 @@ Le schéma exact du graphe (sous-graphes dépliés) est produit par le notebook 
 
 ## 4. Lancer le projet (Colab T4)
 
-1. Notebook `02_indexation_astro.ipynb` une fois (index sur Drive).
+1. Notebook `02_indexation_astro.ipynb` une fois (extraction, OCR, index sur Drive).
+   Puis (option, recommandé) `04_finetuning_reranker.ipynb` : reranker fine-tuné copié sur Drive.
 2. Notebook `03_maintidoc_astro_complet.ipynb` : sections 0 à 10. Le lien Gradio s'affiche au §8.
 3. (Option) LangSmith : secret `LANGSMITH_API_KEY` (smith.langchain.com › Settings › API keys), projet `maintidoc-astro`.
 4. (Option) Telegram : secrets `TELEGRAM_BOT_TOKEN` et `TELEGRAM_ALLOWED_IDS`, photo `MaintiDoc/avatar/avatar.jpg` sur Drive.
@@ -88,6 +89,8 @@ Le schéma exact du graphe (sous-graphes dépliés) est produit par le notebook 
   SadTalker) se branche via `MAINTIDOC_AVATAR_CMD`, mais elle n'est pas installée par défaut.
 * Le modèle de 4 milliards de paramètres peut mal rédiger. Dans ce cas, la vérification bascule vers une réponse
   extractive citée plutôt que de laisser passer une affirmation non soutenue.
-* Le fine-tuning du ticket 6 (v1) n'est pas refait sur le nouveau corpus. Le calibrage du seuil et l'évaluation par
-  catégorie le remplacent.
+* Fine-tuning : le reranker (118 M) est entraîné entièrement ; LoRA sur le modèle de langage a été étudié et écarté
+  (GPU obligatoire, conversion vers Ollama fragile, faible gain : le format des réponses est déjà garanti par la
+  vérification). Après fine-tuning, refaire le calibrage du seuil d'abstention (notebook 03, §7).
+* OCR : les photos de champs d'étoiles (plus de 60 zones détectées) sont ignorées volontairement (bruit, lenteur).
 * Le catalogue MCP contient des ordres de grandeur de démonstration. Les valeurs précises viennent des documents cités.
