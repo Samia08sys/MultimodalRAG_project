@@ -114,6 +114,21 @@ for doc_id in sorted(X.TEACHER_DOCS):
             display(IPImage(pdf[p - 1].get_pixmap(dpi=40).tobytes("png")))
 """)
 
+md("""
+### 3 bis. Si une frontière n'est pas détectée : titres et mots-clés page par page
+
+Repère la première page du guide de l'enseignant (titre « Guide de l'enseignant », « Solutions », « Corrigé »…),
+note-la dans `GUIDE_ENSEIGNANT_DES` (section 2), puis relance les sections 2 et 3.
+""")
+code("""
+pd.set_option("display.max_colwidth", 90)
+for doc_id in sorted(X.TEACHER_DOCS):
+    if extracted.get(doc_id, {}).get("teacher_from"):
+        continue
+    print("\\n=====", doc_id)
+    display(pd.DataFrame(X.teacher_diagnostic(next(r for r in rows if r["id"] == doc_id))))
+""")
+
 md("## 4. Modèles sur GPU (BGE-M3 en un seul format, CLIP images + texte multilingue)")
 code("""
 t0 = time.time()

@@ -33,6 +33,7 @@ IMAGES_DIR = INDEX_DIR / "images"
 TEXT_COLLECTION = "astro_text"          # dense « dense » (BGE-M3, 1024) + creux « bm25 »
 VISUAL_COLLECTION = "astro_visual"      # CLIP image (512)
 INDEX_VERSION = "astro-v1"
+EXTRACT_VERSION = 2                     # à augmenter quand l'extraction change : les JSON en cache sont refaits
 BGE_MODEL = "BAAI/bge-m3"
 CLIP_IMAGE_MODEL = "sentence-transformers/clip-ViT-B-32"
 CLIP_TEXT_MODEL = "sentence-transformers/clip-ViT-B-32-multilingual-v1"
@@ -48,8 +49,9 @@ VECTOR_PAGE_DRAWINGS = 60               # page « dessinée » (diagramme, carte
 # pages de crédits, colophons, mentions légales : jamais indexées
 SKIP_PAGE_RE = re.compile(r"^\s*(colophon|cr[ée]dits?|mentions l[ée]gales|imprint)\b", re.I | re.M)
 # début du guide de l'enseignant dans les livrets d'exercices ESA/ESO
-TEACHER_RE = re.compile(r"guide\s+(?:de\s+l['’]|du\s+|pour\s+l['’]|pour\s+le\s+)?(?:enseignant|professeur)"
-                        r"|teacher['’]?s?\s+guide|\bcorrig[ée]s?\s+(?:des\s+)?(?:exercices|t[âa]ches|questions)", re.I)
+TEACHER_RE = re.compile(r"guide\s+(?:de\s+l['’]\s*|du\s+|des\s+|pour\s+l['’]\s*|pour\s+les?\s+)?(?:enseignants?|professeurs?)"
+                        r"|teacher['’]?s?\s+guide|\bcorrig[ée]s?\b|\bsolutions?\s+(?:des|aux|de\s+l)"
+                        r"|\bpour\s+l['’]\s*enseignant|\br[ée]ponses?\s+aux\s+(?:questions|t[âa]ches)", re.I)
 TEACHER_DOCS = {"ESO-EX1-SUPERNOVA", "ESO-EX2-CEPHEIDES", "ESO-EX3-OEIL-DE-CHAT", "ESO-EX4-AMAS"}
 
 # objets du ciel et repères cités -> recherche exacte « sans modèle » (rôle des anciens codes d'alarme)
@@ -100,7 +102,7 @@ def _page_blocks(page):
 
 
 def extract_document(row: dict, data_dir: Path = C.DATA_DIR, images_dir: Path = IMAGES_DIR,
-                     teacher_from: int | None = None) -> dict:
+                     teacher_from: int | None = None, safe: int = 0) -> dict:
     """Un document du manifeste -> pages, passages, tableaux, images. Ne lit que le PDF déjà sur Drive.
     `teacher_from` : première page du guide de l'enseignant, si la détection automatique se trompe (contrôle humain)."""
     import pymupdf
@@ -130,17 +132,21 @@ def extract_document(row: dict, data_dir: Path = C.DATA_DIR, images_dir: Path = 
         if SKIP_PAGE_RE.search(full[:400]):
             skipped.append(p)
             continue
-        if doc_id in TEACHER_DOCS and not forced and teacher_from is None and TEACHER_RE.search(full[:600]):
-            teacher_from = p
+        if doc_id in TEACHER_DOCS and not forced and teacher_from is None and p >= 3:
+            titles = " ".join(b["text"] for b in blocks if b["size"] >= body + 2 or (b["bold"] and len(b["text"]) < 90))
+            if TEACHER_RE.search(titles):
+                teacher_from = p
         group = "enseignants" if teacher_from and p >= teacher_from else row["groupe"]
         pinfo = {**base, "page": p, "access_groups": [group]}
         pages.append({"page": p, "groupe": group, "chars": len(full)})
 
         # nombre de tracés vectoriels (compté une fois : sert aux tableaux et aux rendus de page)
-        try:
-            n_draw = len(page.get_cdrawings())
-        except Exception:
-            n_draw = 0
+        n_draw = 0
+        if safe < 1:
+            try:
+                n_draw = len(page.get_cdrawings())
+            except Exception:
+                n_draw = 0
 
         # --- tableaux : seulement si la page a des traits, et pas une illustration de milliers de tracés
         #     (find_tables sur ces pages est très lent et peut saturer la mémoire)
@@ -189,7 +195,7 @@ def extract_document(row: dict, data_dir: Path = C.DATA_DIR, images_dir: Path = 
 
         # --- images utiles + légende + texte voisin
         seen = set()
-        for k, info in enumerate(page.get_images(full=True), 1):
+        for k, info in enumerate(page.get_images(full=True) if safe < 2 else [], 1):
             xref = info[0]
             if xref in seen or xref_pages[xref] > MAX_IMAGE_REPEAT:
                 continue
@@ -237,7 +243,7 @@ def extract_document(row: dict, data_dir: Path = C.DATA_DIR, images_dir: Path = 
         first.add(key)
         uniq.append(im)
     return {"row": row, "pages": pages, "passages": passages, "tables": tables, "images": uniq,
-            "skipped_pages": skipped, "teacher_from": teacher_from, "teacher_forced": forced}
+            "skipped_pages": skipped, "teacher_from": teacher_from, "teacher_forced": forced, "safe_mode": safe}
 
 
 def _save_image(raw: bytes, path: Path, max_side: int = 1024) -> None:
@@ -316,8 +322,11 @@ class Embedder:
         from huggingface_hub import snapshot_download
         from sentence_transformers import SentenceTransformer
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        local = snapshot_download(BGE_MODEL, ignore_patterns=["*.bin", "onnx/*", "*.onnx", "colbert_linear.pt",
-                                                              "sparse_linear.pt", "imgs/*"])
+        from huggingface_hub import list_repo_files
+        files = set(list_repo_files(BGE_MODEL))
+        ignore = ["onnx/*", "*.onnx", "colbert_linear.pt", "sparse_linear.pt", "imgs/*"]
+        ignore.append("pytorch_model.bin" if "model.safetensors" in files else "*.safetensors")
+        local = snapshot_download(BGE_MODEL, ignore_patterns=ignore)
         self.model = SentenceTransformer(local, device=self.device)
         if self.device == "cuda":
             self.model.half()
@@ -529,25 +538,32 @@ def extract_all(rows, teacher_overrides: dict | None = None, timeout: int = 900,
         tf = teacher_overrides.get(doc_id)
         if target.exists() and not force:
             ex = json.loads(target.read_text(encoding="utf-8"))
-            if ex.get("teacher_forced_value") == tf:
+            if ex.get("teacher_forced_value") == tf and ex.get("extract_version") == EXTRACT_VERSION:
                 out[doc_id] = ex
                 print(f"[{i:02d}/{len(rows)}] {doc_id:<28} déjà extrait", flush=True)
                 continue
-        cmd = [sys.executable, str(Path(__file__).resolve()), "extract", doc_id]
-        if tf is not None:
-            cmd += ["--teacher-from", str(tf)]
-        try:
-            res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-            status = "ok" if res.returncode == 0 and target.exists() else f"ÉCHEC (code {res.returncode})"
-            if status != "ok":
-                print(res.stderr[-800:])
-        except subprocess.TimeoutExpired:
-            status = f"ÉCHEC (plus de {timeout} s)"
+        target.unlink(missing_ok=True)
+        status = "?"
+        for safe in (0, 1, 2):            # 0 normal ; 1 sans tableaux/tracés ; 2 texte seulement
+            cmd = [sys.executable, str(Path(__file__).resolve()), "extract", doc_id, "--safe", str(safe)]
+            if tf is not None:
+                cmd += ["--teacher-from", str(tf)]
+            try:
+                res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+                status = "ok" if res.returncode == 0 and target.exists() else f"ÉCHEC (code {res.returncode})"
+                if status != "ok" and res.stderr.strip():
+                    print(res.stderr[-500:])
+            except subprocess.TimeoutExpired:
+                status = f"ÉCHEC (plus de {timeout} s)"
+            if status == "ok":
+                break
+            print(f"        {doc_id} : {status} -> nouvel essai en mode sûr {safe + 1}", flush=True)
         if status == "ok":
             out[doc_id] = json.loads(target.read_text(encoding="utf-8"))
             n_img = len(out[doc_id]["images"])
+            mode = f"  [mode sûr {out[doc_id].get('safe_mode')}]" if out[doc_id].get("safe_mode") else ""
             print(f"[{i:02d}/{len(rows)}] {doc_id:<28} {len(out[doc_id]['pages']):>4} p {n_img:>4} img "
-                  f"{time.time() - t1:6.1f} s  (total {time.time() - t0:5.0f} s)", flush=True)
+                  f"{time.time() - t1:6.1f} s  (total {time.time() - t0:5.0f} s){mode}", flush=True)
         else:
             print(f"[{i:02d}/{len(rows)}] {doc_id:<28} {status}", flush=True)
     return out
@@ -560,10 +576,12 @@ def _cli():
     ap.add_argument("action", choices=["extract"])
     ap.add_argument("doc_id")
     ap.add_argument("--teacher-from", type=int, default=None)
+    ap.add_argument("--safe", type=int, default=0)
     a = ap.parse_args()
     row = next(r for r in C.load_manifest() if r["id"] == a.doc_id)
-    ex = extract_document(row, teacher_from=a.teacher_from)
+    ex = extract_document(row, teacher_from=a.teacher_from, safe=a.safe)
     ex["teacher_forced_value"] = a.teacher_from
+    ex["extract_version"] = EXTRACT_VERSION
     EXTRACT_DIR.mkdir(parents=True, exist_ok=True)
     tmp = EXTRACT_DIR / f"{a.doc_id}.json.tmp"
     tmp.write_text(json.dumps(ex, ensure_ascii=False), encoding="utf-8")
@@ -572,3 +590,24 @@ def _cli():
 
 if __name__ == "__main__":
     _cli()
+
+
+def teacher_diagnostic(row: dict, data_dir: Path = C.DATA_DIR) -> list[dict]:
+    """Pour chaque page : titres (grande police / gras) et mots-clés « enseignant, solution, corrigé… »."""
+    import pymupdf
+    doc = pymupdf.open(C.pdf_path(row, data_dir))
+    sizes = Counter()
+    for page in doc:
+        for b in _page_blocks(page):
+            sizes[b["size"]] += len(b["text"])
+    body = sizes.most_common(1)[0][0] if sizes else 10
+    kw = re.compile(r"enseignant|professeur|teacher|solution|corrig|r[ée]ponse|correction|bar[èe]me", re.I)
+    out = []
+    for page in doc:
+        blocks = _page_blocks(page)
+        titles = [b["text"].replace("\n", " ")[:60] for b in blocks if b["size"] >= body + 2 or (b["bold"] and len(b["text"]) < 90)]
+        full = "\n".join(b["text"] for b in blocks)
+        out.append({"page": page.number + 1, "titres": " | ".join(titles[:3]),
+                    "mots_clés": ", ".join(sorted({m.group(0).lower() for m in kw.finditer(full)}))})
+    doc.close()
+    return out
