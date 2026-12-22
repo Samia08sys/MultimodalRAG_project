@@ -64,9 +64,10 @@ md("""
 `pages_ignorées` = colophons et pages de crédits ; `guide_enseignant_dès` = première page rangée dans `enseignants`.
 """)
 code("""
-# Si la détection automatique d'un guide de l'enseignant se trompe, indiquer ici la bonne première page
-# (ex. {"ESO-EX1-SUPERNOVA": 15}) et relancer cette cellule. None = détection automatique.
-GUIDE_ENSEIGNANT_DES = {}
+# Première page du guide « A l'attention du professeur » de chaque livret ESO, VÉRIFIÉE À LA MAIN
+# (page qui suit le colophon, cf. section 3 bis). La détection automatique sert de contrôle croisé (section 3).
+GUIDE_ENSEIGNANT_DES = {"ESO-EX1-SUPERNOVA": 17, "ESO-EX2-CEPHEIDES": 16,
+                        "ESO-EX3-OEIL-DE-CHAT": 18, "ESO-EX4-AMAS": 23}
 
 # Un processus par document (la mémoire est libérée après chacun) ; résultats gardés sur disque :
 # après un redémarrage, relancer les sections 0, 1 et 2 -> les documents déjà faits sont sautés.
@@ -104,6 +105,8 @@ for doc_id in sorted(X.TEACHER_DOCS):
     ex = extracted[doc_id]
     tf = ex["teacher_from"]
     print(f"{doc_id} : guide de l'enseignant dès la page {tf}" + (" (forcé)" if ex["teacher_forced"] else " (détecté)"))
+    if tf and tf <= len(ex["pages"]) // 2:
+        print("   ⚠ frontière dans la première moitié du livret : suspect, vérifier les images ci-dessous")
     if not tf:
         print("   ⚠ aucune page détectée : regarder le PDF et renseigner GUIDE_ENSEIGNANT_DES")
         continue
@@ -114,6 +117,13 @@ for doc_id in sorted(X.TEACHER_DOCS):
             display(IPImage(pdf[p - 1].get_pixmap(dpi=40).tobytes("png")))
 """)
 
+code("""
+# Contrôle croisé : détection automatique (sans valeur forcée) comparée aux pages vérifiées à la main
+for doc_id, page in GUIDE_ENSEIGNANT_DES.items():
+    auto = X.extract_document(next(r for r in rows if r["id"] == doc_id), images_dir=X.WORK_DIR / "tmp_controle")["teacher_from"]
+    print(f"{doc_id:<22} manuel {page:>3}   auto {auto}   {'✅' if auto == page else '⚠ écart'}")
+""")
+
 md("""
 ### 3 bis. Si une frontière n'est pas détectée : titres et mots-clés page par page
 
@@ -121,9 +131,10 @@ Repère la première page du guide de l'enseignant (titre « Guide de l'enseigna
 note-la dans `GUIDE_ENSEIGNANT_DES` (section 2), puis relance les sections 2 et 3.
 """)
 code("""
+AFFICHER_TOUT = False   # True pour revoir le diagnostic des 4 livrets
 pd.set_option("display.max_colwidth", 90)
 for doc_id in sorted(X.TEACHER_DOCS):
-    if extracted.get(doc_id, {}).get("teacher_from"):
+    if extracted.get(doc_id, {}).get("teacher_from") and not AFFICHER_TOUT:
         continue
     print("\\n=====", doc_id)
     display(pd.DataFrame(X.teacher_diagnostic(next(r for r in rows if r["id"] == doc_id))))

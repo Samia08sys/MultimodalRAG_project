@@ -33,7 +33,7 @@ IMAGES_DIR = INDEX_DIR / "images"
 TEXT_COLLECTION = "astro_text"          # dense « dense » (BGE-M3, 1024) + creux « bm25 »
 VISUAL_COLLECTION = "astro_visual"      # CLIP image (512)
 INDEX_VERSION = "astro-v1"
-EXTRACT_VERSION = 3                     # à augmenter quand l'extraction change : les JSON en cache sont refaits
+EXTRACT_VERSION = 4                     # à augmenter quand l'extraction change : les JSON en cache sont refaits
 BGE_MODEL = "BAAI/bge-m3"
 CLIP_IMAGE_MODEL = "sentence-transformers/clip-ViT-B-32"
 CLIP_TEXT_MODEL = "sentence-transformers/clip-ViT-B-32-multilingual-v1"
@@ -137,8 +137,11 @@ def extract_document(row: dict, data_dir: Path = C.DATA_DIR, images_dir: Path = 
         if doc_id in TEACHER_DOCS and not forced and teacher_from is None and skipped and p > skipped[-1] > 3:
             teacher_from = p
         if doc_id in TEACHER_DOCS and not forced and teacher_from is None and p >= 3:
-            titles = " ".join(b["text"] for b in blocks if b["size"] >= body + 2 or (b["bold"] and len(b["text"]) < 90))
-            if TEACHER_RE.search(titles):
+            # seul le PREMIER titre de la page compte (en-tête de section) ; la table des matières, qui
+            # mentionne « A l'attention du professeur », ne doit pas déclencher le découpage
+            titles = [b["text"] for b in blocks if b["size"] >= body + 2 or (b["bold"] and len(b["text"]) < 90)]
+            if titles and TEACHER_RE.search(titles[0]) and not re.search(r"table\s+des\s+mati[èe]res|sommaire|contents",
+                                                                        full[:300], re.I):
                 teacher_from = p
         group = "enseignants" if teacher_from and p >= teacher_from else row["groupe"]
         pinfo = {**base, "page": p, "access_groups": [group]}
