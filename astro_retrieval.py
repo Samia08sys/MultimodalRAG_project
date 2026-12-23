@@ -132,7 +132,10 @@ class AstroSearch:
             used += len(item["excerpt"])
             item["ref"] = f"S{len(texts) + 1}"
             texts.append(item)
-            if item["modality"] == "figure" and item.get("image_path") and len(images) < 2:
+            # une image n'accompagne la réponse que si elle a une légende ou du texte lu dedans (pas de portrait
+            # ou de photo décorative sans rapport, même venant de la bonne page)
+            if item["modality"] == "figure" and item.get("image_path") and len(images) < 2 \
+                    and (item.get("caption") or item.get("ocr")):
                 images.append({k: item.get(k) for k in ("document_id", "page", "image_path", "caption", "ref")})
         return {"evidence": texts, "images": images, "best_score": float(best), "weak": best < min_score}
 
