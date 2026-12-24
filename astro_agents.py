@@ -44,7 +44,7 @@ from astro_retrieval import AstroSearch, detect_lang
 MODEL = os.getenv("MAINTIDOC_MODEL", "qwen3-vl:4b-instruct")
 OLLAMA_URL = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
 PROMPT_VERSION = "astro_v1"
-SUPPORT_MIN = float(os.getenv("MAINTIDOC_SUPPORT_MIN", "0.6"))     # part minimale de phrases soutenues
+SUPPORT_MIN = float(os.getenv("MAINTIDOC_SUPPORT_MIN", "0.5"))     # part minimale de phrases soutenues
 VISUAL_KEEP_RATIO = 0.7                                             # image gardée si ≥ 70 % du score de la meilleure
 SENTENCE_SUPPORT = 0.25                                             # soutien minimal d'une phrase (cross-encoder)
 LANG_NAME = {"fr": "français", "en": "anglais"}
@@ -308,20 +308,22 @@ def _support(rt: Runtime, answer: str, evidence: list[dict]) -> dict:
 
 
 def doc_verifier(state: AgentState, config) -> dict:
+    """On ne garde que les phrases SOUTENUES par les sources (les autres sont retirées, jamais montrées) ; chaque phrase
+    gardée porte une référence (ajoutée si le modèle l'a oubliée). Si moins d'un tiers des phrases tient, repli
+    extractif."""
     rt = _ctx(config)
     ans = state.get("reponse_source", "")
     ver = _support(rt, ans, state["evidence"]) if ans else {"phrases": [], "taux_soutien": 0.0, "citations_ok": False}
-    out = {}
-    if ans and ver["taux_soutien"] >= SUPPORT_MIN and not state.get("citations"):
-        # réponse soutenue mais sans références : on cite pour chaque phrase la source qui la soutient le mieux
-        cited = []
-        for r in ver["phrases"]:
-            cited.append(r["phrase"] if r["citee"] else f"{r['phrase'].rstrip()} [{r['meilleure_source']}]")
-        out = {"reponse_source": " ".join(cited), "citations": sorted({r["meilleure_source"] for r in ver["phrases"]})}
-    ok = bool(ans) and ver["taux_soutien"] >= SUPPORT_MIN and bool(out.get("citations") or state.get("citations"))
-    note = ", citations ajoutées" if out else ""
-    return {**out, "verification": ver, "statut": "ok" if ok else "extractif",
-            "trace": [f"documentaire:vérification(soutien {ver['taux_soutien']:.0%}{note})"]}
+    kept = [r for r in ver["phrases"] if r["soutenue"]]
+    if ans and kept and len(kept) / len(ver["phrases"]) >= 0.34:
+        txt = " ".join(r["phrase"] if r["citee"] else f"{r['phrase'].rstrip()} [{r['meilleure_source']}]" for r in kept)
+        cites = sorted(set(re.findall(r"S\d+", txt)))
+        removed = len(ver["phrases"]) - len(kept)
+        note = f", {removed} phrase(s) non soutenue(s) retirée(s)" if removed else ""
+        return {"reponse_source": txt, "citations": cites, "verification": ver, "statut": "ok",
+                "trace": [f"documentaire:vérification(soutien {ver['taux_soutien']:.0%}{note})"]}
+    return {"verification": ver, "statut": "extractif",
+            "trace": [f"documentaire:vérification(soutien {ver['taux_soutien']:.0%})"]}
 
 
 def doc_apres_verif(state: AgentState) -> str:
@@ -340,7 +342,7 @@ def doc_extraire(state: AgentState, config) -> dict:
         txt = re.sub(r"\s+", " ", txt).strip()
         for sent in re.split(r"(?<=[.!?])\s+", txt):
             sent = sent.strip(" ?")
-            if 40 <= len(sent) <= 400:
+            if 40 <= len(sent) <= 400 and sent[:1].isupper() and not sent.rstrip().endswith((",", ":", ";")):
                 consigne = bool(re.match(r"^(objectif|calculez|mesurez|d[ée]terminez|tracez|utilisez|estimez|compute|"
                                          r"calculate|measure|use)\b", sent, re.I))
                 cands.append({"phrase": sent, "ref": e["ref"], "consigne": consigne})
@@ -356,8 +358,8 @@ def doc_extraire(state: AgentState, config) -> dict:
     if not best:
         e = state["evidence"][0]
         best = [{"phrase": e["excerpt"][:300], "ref": e["ref"]}]
-    lines = [f"« {c['phrase']} » [{c['ref']}]" for c in best]
-    return {"reponse_source": "\n".join(lines), "citations": sorted({c["ref"] for c in best}),
+    lines = [f"{c['phrase'].rstrip(' .')}. [{c['ref']}]" for c in best]
+    return {"reponse_source": " ".join(lines), "citations": sorted({c["ref"] for c in best}),
             "trace": ["documentaire:repli_extractif(phrases les plus pertinentes)"]}
 
 
@@ -382,7 +384,7 @@ def doc_traduire(state: AgentState, config) -> dict:
 def doc_finaliser(state: AgentState, config) -> dict:
     rep = state.get("reponse") or state.get("reponse_source", "")
     if state.get("statut") == "extractif":
-        rep = f"{T['extractive'][state['langue']]}\n{state['reponse_source']}"
+        rep = state["reponse_source"]               # le statut « extraits cités » est affiché par l'interface
     return {"reponse": rep}
 
 
