@@ -30,8 +30,27 @@ MAX_SPOKEN_CHARS = 650
 SIZE = 480
 
 
+def strip_symbols(text: str) -> str:
+    """Retire emojis, pictogrammes, sélecteurs de variante et caractères privés (glyphes de police des PDF) : la voix
+    lirait sinon leur nom (« visage n'en croyant pas ses yeux »…)."""
+    import unicodedata
+    out = []
+    for ch in text or "":
+        cat = unicodedata.category(ch)
+        if ch not in "°′″" and cat in ("So", "Sk", "Cs", "Co", "Cn") or 0xFE00 <= ord(ch) <= 0xFE0F or ord(ch) in (0x200D, 0x20E3) \
+                or 0x1F000 <= ord(ch) <= 0x1FAFF:
+            out.append(" ")
+        else:
+            out.append(ch)
+    return re.sub(r"[ \t]+", " ", "".join(out))
+
+
 def spoken_text(answer: str, lang: str = "fr") -> str:
-    t = re.sub(r"\[S\d+\]", "", answer or "")
+    t = strip_symbols(answer or "")
+    t = re.sub(r"\[S\d+\]", "", t)
+    t = re.sub(r"\s[—–]\s", ", ", t)
+    t = re.sub(r"\bp\.\s?(\d)", r"page \1", t)
+    t = t.replace("«", "").replace("»", "")
     t = re.sub(r"https?://\S+", "", t)
     t = re.sub(r"[*_`#>|]", "", t)
     t = re.sub(r"^\s*-\s*", "", t, flags=re.M)

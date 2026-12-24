@@ -43,15 +43,42 @@ def _to_wav(path: str) -> str:
     return out
 
 
-def transcribe(path: str) -> tuple[str, str]:
+def _load_whisper():
+    """Modèle Whisper téléchargé par huggingface_hub directement (le téléchargeur interne de faster-whisper n'est plus
+    compatible avec les versions récentes de huggingface_hub : TypeError), puis chargé depuis le dossier local."""
     global _whisper
-    path = _to_wav(path)
     if _whisper is None:
-        import torch
+        import ctranslate2
         from faster_whisper import WhisperModel
-        cuda = torch.cuda.is_available()
-        _whisper = WhisperModel(WHISPER_MODEL, device="cuda" if cuda else "cpu", compute_type="float16" if cuda else "int8")
-    segments, info = _whisper.transcribe(path, vad_filter=True, beam_size=1)
+        repo = WHISPER_MODEL if "/" in WHISPER_MODEL else f"Systran/faster-whisper-{WHISPER_MODEL}"
+        local = WHISPER_MODEL if os.path.isdir(WHISPER_MODEL) else None
+        if local is None:
+            from huggingface_hub import snapshot_download
+            local = snapshot_download(repo, allow_patterns=["config.json", "preprocessor_config.json", "model.bin",
+                                                            "tokenizer.json", "vocabulary.*"])
+        cuda = ctranslate2.get_cuda_device_count() > 0
+        _whisper = WhisperModel(local, device="cuda" if cuda else "cpu", compute_type="float16" if cuda else "int8")
+    return _whisper
+
+
+def _read_wav(path: str):
+    """WAV 16 kHz mono -> tableau float32 (on évite le décodeur PyAV de faster-whisper, source d'erreurs)."""
+    import wave
+    import numpy as np
+    with wave.open(path, "rb") as w:
+        data = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+    return data.astype(np.float32) / 32768.0
+
+
+def transcribe(path: str) -> tuple[str, str]:
+    audio = _read_wav(_to_wav(path))
+    model = _load_whisper()
+    try:
+        segments, info = model.transcribe(audio, vad_filter=True, beam_size=1)
+        segments = list(segments)
+    except Exception:                                   # filtre de silence (VAD) indisponible : sans filtre
+        segments, info = model.transcribe(audio, vad_filter=False, beam_size=1)
+        segments = list(segments)
     text = " ".join(s.text.strip() for s in segments).strip()
     return text, ("en" if info.language == "en" else "fr")
 
@@ -59,7 +86,7 @@ def transcribe(path: str) -> tuple[str, str]:
 def _caption(im: dict, limit: int = 300) -> str:
     """Légende de photo : titre du document, page, puis la légende d'origine coupée proprement (fin de phrase/mot)."""
     head = f"{im.get('titre') or im['document_id']} — p. {im['page']}"
-    cap = " ".join((im.get("caption") or "").split())
+    cap = " ".join(AV.strip_symbols(im.get("caption") or "").split())
     if not cap:
         return head[:limit]
     room = limit - len(head) - 3
@@ -98,7 +125,8 @@ class AstroTelegramBot:
         await update.message.reply_text(
             "Bonjour, je suis l'avatar IA de AstroCrew. Posez votre question d'astronomie par écrit, par "
             "message vocal ou en bulle vidéo (français ou anglais) : je réponds par écrit avec les sources, puis en "
-            "vidéo. /id affiche votre identifiant Telegram.")
+            "vidéo. Vous pouvez aussi envoyer une photo : je dis si elle figure dans les documents. /id affiche votre "
+            "identifiant Telegram.")
 
     async def show_id(self, update, context):
         await update.message.reply_text(f"Votre identifiant Telegram : {update.effective_user.id}")
@@ -122,16 +150,24 @@ class AstroTelegramBot:
                     return
                 await msg.reply_text(f"🎙️ « {question} »")
             else:
-                question = (msg.text or "").strip()
+                question = (msg.text or msg.caption or "").strip()
+            photo_path = None
+            if msg.photo:                                  # photo envoyée : recherche image -> image dans le corpus
+                f = await msg.photo[-1].get_file()
+                photo_path = str(Path(tempfile.mkdtemp()) / "photo.jpg")
+                await f.download_to_drive(photo_path)
+                question = question or "Décris cette image."
             if not question:
                 return
             await msg.chat.send_action("typing")
             p = self._principal(update.effective_user)
-            res = await asyncio.to_thread(self.assistant.ask, p, question)
+            res = await asyncio.to_thread(self.assistant.ask, p, question, photo_path)
             await self._reply(update, res, lang_hint or res.get("langue") or "fr")
         except Exception as exc:                       # jamais de silence : l'utilisateur est prévenu
             S.log_event("telegram_error", f"telegram.{update.effective_user.id}", reason=type(exc).__name__)
+            import traceback
             print(f"[telegram] erreur : {type(exc).__name__}: {exc}", flush=True)
+            traceback.print_exc()
             await msg.reply_text(f"Désolée, une erreur est survenue ({type(exc).__name__}). Réessayez dans un instant.")
 
     async def _reply(self, update, res: dict, lang: str):
@@ -188,7 +224,7 @@ class AstroTelegramBot:
             print(f"[telegram] erreur non gérée : {context.error!r}", flush=True)
         app.add_error_handler(on_error)
         app.add_handler(MessageHandler((filters.TEXT & ~filters.COMMAND) | filters.VOICE | filters.VIDEO_NOTE |
-                                       filters.AUDIO | filters.VIDEO, self.on_message))
+                                       filters.AUDIO | filters.VIDEO | filters.PHOTO, self.on_message))
         return app
 
     def start_background(self):

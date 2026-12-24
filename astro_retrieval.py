@@ -44,6 +44,38 @@ def _sigmoid(x: float) -> float:
     return 1 / (1 + math.exp(-x))
 
 
+STRONG_SCORE = float(os.getenv("MAINTIDOC_STRONG_SCORE", "0.6"))   # reranker très sûr : pas de contrôle de couverture
+MIN_COVERAGE = float(os.getenv("MAINTIDOC_MIN_COVERAGE", "0.34"))  # part des mots de la question présents dans les sources
+QUESTION_WORDS = set("comment pourquoi quelle quelles quel quels quoi explique expliquer expliquez donne donner decris "
+                     "decrire peux pouvez permet permettent what which how does explain describe tell give about "
+                     "est-ce qu'est-ce cela".split())
+_CONSIGNE = re.compile(r"(^|[.!?]\s+)(calculez|mesurez|d[ée]terminez|tracez|utilisez|estimez|reportez|notez|lisez|"
+                       r"regardez|comparez|trouvez|consid[ée]rez|faites|v[ée]rifiez|compute|calculate|measure|use|plot|"
+                       r"determine|estimate)\b|\bvous avez (maintenant|d[ée]termin)|\bse trouvent? (aux? )?pages?\b",
+                       re.I)
+
+
+def consigne_ratio(text: str) -> float:
+    """Part de phrases qui sont des consignes d'exercice (impératif, « vous avez maintenant… », renvois de pages)."""
+    sents = [x for x in re.split(r"(?<=[.!?])\s+", text or "") if len(x) > 15]
+    if not sents:
+        return 0.0
+    return sum(bool(_CONSIGNE.search(x.strip())) for x in sents) / len(sents)
+
+
+def coverage(question: str, evidence: list[dict]) -> float:
+    """Part des mots porteurs de la question retrouvés dans les meilleurs passages (texte, titre, section)."""
+    qt = {t for t in X.terms(question) if len(t) > 3 and t not in QUESTION_WORDS} or set(X.terms(question))
+    if not qt:
+        return 1.0
+    src = set()
+    for e in evidence:
+        src |= set(X.terms(f"{e.get('text', '')} {e.get('titre', '')} {e.get('section', '')}"))
+    # correspondance souple sur le début du mot (céphéide/céphéides, mesurer/mesure)
+    hit = sum(any(w == t or (len(t) > 5 and w.startswith(t[:6])) for w in src) for t in qt)
+    return hit / len(qt)
+
+
 def load_reranker(device: str | None = None):
     import torch
     from sentence_transformers import CrossEncoder
@@ -115,7 +147,19 @@ class AstroSearch:
             for h in ranked:
                 h["fusion_score"] = round(h["fusion_score"] + 0.15 * len(qt & set(X.terms(h.get("titre", "")))) / len(qt), 4)
             ranked.sort(key=lambda h: -h["fusion_score"])
+        if not re.search(r"exercice|exercise|consigne|calcul|corrig|[ée]tape|step", question, re.I):
+            # question de compréhension (« comment… », « pourquoi… ») : un passage qui n'est qu'une consigne
+            # d'exercice (« Calculez… », « Vous avez maintenant… ») explique moins bien qu'un passage de cours
+            for h in ranked:
+                h["fusion_score"] = round(h["fusion_score"] - 0.12 * consigne_ratio(h.get("text", "")), 4)
+            ranked.sort(key=lambda h: -h["fusion_score"])
         sel = self.select(ranked)
+        cov = coverage(question, sel["evidence"][:3])
+        same_lang = not sel["evidence"] or detect_lang(question) == (sel["evidence"][0].get("langue") or detect_lang(question))
+        if sel["evidence"] and same_lang and sel["best_score"] < STRONG_SCORE and cov < MIN_COVERAGE:
+            # hors corpus : les passages trouvés ne parlent pas de ce que demande la question -> « je ne sais pas »
+            sel["weak"] = True
+        sel["couverture"] = round(cov, 2)
         return {**sel, "ranked": ranked, "latency_s": round(time.perf_counter() - t0, 2)}
 
     def select(self, ranked: list[dict], max_items=MAX_EVIDENCE, max_chars=EVIDENCE_CHARS, min_score=MIN_SCORE) -> dict:
@@ -179,6 +223,7 @@ class AstroSearch:
             own = f"{c.get('caption', '')} {c.get('ocr', '')}"
             lex_own, lex_ctx, lex_title = lex(own), lex(c.get("context", "")), lex(c.get("titre", ""))
             no_label = 0.0 if own.strip() else 0.12
+            c["lex_own"], c["lex_title"] = round(lex_own, 3), round(lex_title, 3)
             c["score_final"] = round(0.45 * c["rerank_score"] + 0.25 * max(0.0, (c["clip"] - 0.15) * 4)
                                      + 0.25 * lex_own + 0.05 * lex_ctx + 0.15 * lex_title - no_label, 4)
         return sorted(ranked, key=lambda c: -c["score_final"])[:top_k]
