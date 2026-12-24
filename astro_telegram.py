@@ -70,17 +70,33 @@ def _read_wav(path: str):
     return data.astype(np.float32) / 32768.0
 
 
+# vocabulaire du corpus donné à Whisper : « Webb » (pas « web »), « nébuleuse », « Céphéides »…
+WHISPER_PROMPT = ("Astronomie : télescope James Webb, Hubble, nébuleuse planétaire, nébuleuse de l'Œil de Chat, "
+                  "Céphéides, M100, M12, amas globulaire, supernova SN 1987A, Grande Ourse, VLT, ESO, ESA, NASA. "
+                  "James Webb Space Telescope, Webb's primary mirror, Cepheid, nebula.")
+
+
 def transcribe(path: str) -> tuple[str, str]:
     audio = _read_wav(_to_wav(path))
     model = _load_whisper()
     try:
-        segments, info = model.transcribe(audio, vad_filter=True, beam_size=1)
+        segments, info = model.transcribe(audio, vad_filter=True, beam_size=1, initial_prompt=WHISPER_PROMPT)
         segments = list(segments)
     except Exception:                                   # filtre de silence (VAD) indisponible : sans filtre
-        segments, info = model.transcribe(audio, vad_filter=False, beam_size=1)
+        segments, info = model.transcribe(audio, vad_filter=False, beam_size=1, initial_prompt=WHISPER_PROMPT)
         segments = list(segments)
     text = " ".join(s.text.strip() for s in segments).strip()
-    return text, ("en" if info.language == "en" else "fr")
+    return fix_transcript(text), ("en" if info.language == "en" else "fr")
+
+
+def fix_transcript(text: str) -> str:
+    """Corrige les confusions fréquentes de Whisper sur les noms du corpus."""
+    import re
+    if not re.search(r"\b(site|page|internet|navigateur|browser|website)\b", text, re.I):
+        text = re.sub(r"\b[Ww]e[bp]{1,2}(['’]s)?\b", lambda m: "Webb" + (m.group(1) or ""), text)
+    text = re.sub(r"(?<![\wn])[ée]buleuse", "nébuleuse", text, flags=re.I)
+    text = re.sub(r"\bc[ée]ph[ée]i?des?\b", lambda m: "Céphéides" if m.group(0).endswith("s") else "Céphéide", text, flags=re.I)
+    return text
 
 
 def _caption(im: dict, limit: int = 300) -> str:
@@ -148,7 +164,7 @@ class AstroTelegramBot:
                 if not question:
                     await msg.reply_text("Je n'ai pas compris l'audio, pouvez-vous répéter un peu plus fort ?")
                     return
-                await msg.reply_text(f"🎙️ « {question} »")
+                await msg.reply_text(f"🎙️ « {question} »", do_quote=True)
             else:
                 question = (msg.text or msg.caption or "").strip()
             photo_path = None
@@ -159,16 +175,19 @@ class AstroTelegramBot:
                 question = question or "Décris cette image."
             if not question:
                 return
+            if not (msg.voice or msg.video_note or msg.audio or msg.video):
+                await msg.reply_text("⏳ Question reçue, l'équipage cherche dans les documents…", do_quote=True)
             await msg.chat.send_action("typing")
             p = self._principal(update.effective_user)
             res = await asyncio.to_thread(self.assistant.ask, p, question, photo_path)
+            res["question"] = question
             await self._reply(update, res, lang_hint or res.get("langue") or "fr")
         except Exception as exc:                       # jamais de silence : l'utilisateur est prévenu
             S.log_event("telegram_error", f"telegram.{update.effective_user.id}", reason=type(exc).__name__)
             import traceback
             print(f"[telegram] erreur : {type(exc).__name__}: {exc}", flush=True)
             traceback.print_exc()
-            await msg.reply_text(f"Désolée, une erreur est survenue ({type(exc).__name__}). Réessayez dans un instant.")
+            await msg.reply_text(do_quote=True, text=f"Désolée, une erreur est survenue ({type(exc).__name__}). Réessayez dans un instant.")
 
     async def _reply(self, update, res: dict, lang: str):
         from telegram import InlineKeyboardButton, InlineKeyboardMarkup
@@ -179,22 +198,24 @@ class AstroTelegramBot:
             self.pending[key] = {"thread_id": res["thread_id"], "brouillon": d, "user": update.effective_user.id}
             kb = InlineKeyboardMarkup([[InlineKeyboardButton("✅ Confirmer", callback_data=f"ok:{key}"),
                                         InlineKeyboardButton("❌ Annuler", callback_data=f"no:{key}")]])
-            await msg.reply_text(f"Demande préparée — {d['libelle']}\nObjet : {d['objet']}\n{d['description'][:300]}\n\n"
+            await msg.reply_text(do_quote=True, text=f"Demande préparée — {d['libelle']}\nObjet : {d['objet']}\n{d['description'][:300]}\n\n"
                                  "Rien n'est envoyé sans votre confirmation.", reply_markup=kb)
             return
         text = res.get("reponse") or "…"
         src = [f"[{e['ref']}] {e.get('titre', e['document_id'])} p.{e['page']}" for e in (res.get("evidence") or [])[:4]]
-        await msg.reply_text(text + ("\n\nSources :\n" + "\n".join(src) if src else ""))
+        q = (res.get("question") or "").strip()
+        head = f"❓ « {q[:120]}{'…' if len(q) > 120 else ''} »\n\n" if q else ""
+        await msg.reply_text(head + text + ("\n\nSources :\n" + "\n".join(src) if src else ""), do_quote=True)
         for im in (res.get("images") or [])[:3]:
             if im.get("image_path") and os.path.exists(im["image_path"]):
                 with open(im["image_path"], "rb") as fh:
-                    await msg.reply_photo(fh, caption=_caption(im))
+                    await msg.reply_photo(fh, caption=_caption(im), do_quote=True)
         if self.video and res.get("statut") in ("ok", "extractif", "abstention"):
             await msg.chat.send_action("record_video_note")
             try:
                 out = await asyncio.to_thread(AV.make_avatar_video, text, lang, self.avatar_image)
                 with open(out["video"], "rb") as fh:
-                    await msg.reply_video_note(fh, length=AV.SIZE)
+                    await msg.reply_video_note(fh, length=AV.SIZE, do_quote=True)
             except Exception as exc:
                 S.log_event("avatar_failed", None, reason=type(exc).__name__)
                 await msg.reply_text("(La vidéo de l'avatar n'a pas pu être produite ; la réponse écrite fait foi.)")

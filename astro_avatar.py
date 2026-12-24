@@ -49,8 +49,20 @@ def spoken_text(answer: str, lang: str = "fr") -> str:
     t = strip_symbols(answer or "")
     t = re.sub(r"\[S\d+\]", "", t)
     t = re.sub(r"\s[—–]\s", ", ", t)
+    # « (p. 7, 8) » -> « pages 7 et 8 » : la voix lisait « 8) » comme un smiley (« n'en croyant pas ses yeux »)
+    def _pages(m):
+        nums = re.findall(r"\d+", m.group(1))
+        if len(nums) == 1:
+            return f", page {nums[0]},"
+        return ", pages " + ", ".join(nums[:-1]) + (" and " if lang == "en" else " et ") + nums[-1] + ","
+    t = re.sub(r"\(\s*p(?:ages?|p?\.)\s*([\d,\s\-–et]+)\)", _pages, t)
     t = re.sub(r"\bp\.\s?(\d)", r"page \1", t)
     t = t.replace("«", "").replace("»", "")
+    # plus aucune parenthèse ni émoticône textuelle (« 8) », « :) », « ;-) », « :D », « xD »…)
+    t = re.sub(r"(?<!\w)[:;=8xX]-?[()\[\]DPpOo3](?!\w)", " ", t)
+    t = re.sub(r"[()\[\]{}]", ", ", t)
+    t = re.sub(r"\s*,\s*(,\s*)+", ", ", t)
+    t = re.sub(r",\s*([.!?])", r"\1", t)
     t = re.sub(r"https?://\S+", "", t)
     t = re.sub(r"[*_`#>|]", "", t)
     t = re.sub(r"^\s*-\s*", "", t, flags=re.M)

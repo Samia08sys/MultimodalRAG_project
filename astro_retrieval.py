@@ -147,6 +147,13 @@ class AstroSearch:
             for h in ranked:
                 h["fusion_score"] = round(h["fusion_score"] + 0.15 * len(qt & set(X.terms(h.get("titre", "")))) / len(qt), 4)
             ranked.sort(key=lambda h: -h["fusion_score"])
+        if re.search(r"corrig|solution|guide|professeur|enseignant|teacher|r[ée]ponses? attendues?|expected answers?",
+                     question, re.I):
+            # question sur un corrigé (rôle formateur) : les passages du guide de l'enseignant passent devant
+            for h in ranked:
+                if "enseignants" in (h.get("access_groups") or []):
+                    h["fusion_score"] = round(h["fusion_score"] + 0.15, 4)
+            ranked.sort(key=lambda h: -h["fusion_score"])
         if not re.search(r"exercice|exercise|consigne|calcul|corrig|[ée]tape|step", question, re.I):
             # question de compréhension (« comment… », « pourquoi… ») : un passage qui n'est qu'une consigne
             # d'exercice (« Calculez… », « Vous avez maintenant… ») explique moins bien qu'un passage de cours
@@ -225,7 +232,7 @@ class AstroSearch:
             no_label = 0.0 if own.strip() else 0.12
             c["lex_own"], c["lex_title"] = round(lex_own, 3), round(lex_title, 3)
             c["score_final"] = round(0.45 * c["rerank_score"] + 0.25 * max(0.0, (c["clip"] - 0.15) * 4)
-                                     + 0.25 * lex_own + 0.05 * lex_ctx + 0.15 * lex_title - no_label, 4)
+                                     + 0.25 * lex_own + 0.05 * lex_ctx + 0.25 * lex_title - no_label, 4)
         return sorted(ranked, key=lambda c: -c["score_final"])[:top_k]
 
     @traceable(name="recherche_par_photo", run_type="retriever")
