@@ -295,13 +295,17 @@ def _support(rt: Runtime, answer: str, evidence: list[dict]) -> dict:
             src = " ".join(by_ref[r]["excerpt"].lower() for r in refs)
             words = [w for w in re.findall(r"\w{4,}", plain.lower())]
             best = sum(w in src for w in words) / max(1, len(words))
+        src_terms = set(X.terms(" ".join(by_ref[r]["excerpt"] for r in refs)))
+        words = [w for w in X.terms(plain) if len(w) >= 4]
+        lex = sum(w in src_terms for w in words) / len(words) if words else 0.0
         nums = [n for n in re.findall(r"\d+(?:[.,]\d+)?", plain) if n not in " ".join(by_ref[r]["excerpt"] for r in refs)]
         best_ref = refs[0]
         if rt.search.reranker is not None and len(refs) > 1:
             vals = [float(x) for x in scores]
             best_ref = refs[vals.index(max(vals))]
-        rows.append({"phrase": s, "refs": refs, "meilleure_source": best_ref, "soutien": round(best, 3),
-                     "nombres_absents": nums, "soutenue": best >= SENTENCE_SUPPORT and not nums,
+        rows.append({"phrase": s, "refs": refs, "meilleure_source": best_ref, "soutien": round(max(best, lex), 3),
+                     "lexical": round(lex, 2), "nombres_absents": nums,
+                     "soutenue": (best >= SENTENCE_SUPPORT or lex >= 0.6) and not nums,
                      "citee": bool(re.findall(r"\[(S\d+)\]", s))})
     rate = sum(r["soutenue"] for r in rows) / len(rows) if rows else 0.0
     return {"phrases": rows, "taux_soutien": round(rate, 2), "citations_ok": all(r["refs"] for r in rows)}
@@ -338,7 +342,14 @@ def doc_extraire(state: AgentState, config) -> dict:
     rt = _ctx(config)
     cands = []
     for e in state["evidence"][:4]:
-        txt = re.sub(r"^Image \(page \d+\)\s*:?\s*|\b(Contexte|Texte dans l['’]image)\s*:\s*", " ", e["excerpt"])
+        body = e["excerpt"]
+        sec = (e.get("section") or "").strip()
+        if sec and body.startswith(sec):                      # titre de section collé au début du passage
+            body = body[len(sec):]
+        body = body.lstrip("\n ")
+        if body[:1].islower():                                # passage qui commence au milieu d'une phrase
+            body = body.split(". ", 1)[1] if ". " in body else ""
+        txt = re.sub(r"^Image \(page \d+\)\s*:?\s*|\b(Contexte|Texte dans l['’]image)\s*:\s*", " ", body)
         txt = re.sub(r"\s+", " ", txt).strip()
         for sent in re.split(r"(?<=[.!?])\s+", txt):
             sent = sent.strip(" ?")
@@ -431,7 +442,8 @@ def agent_visuel(state: AgentState, config) -> dict:
     if not hits:
         return {"statut": "abstention", "reponse": T["abstain"][lang], "images": [], "trace": [f"visuel:{mode}:aucune"]}
     images = [{"document_id": h["document_id"], "page": h["page"], "image_path": h["image_path"],
-               "caption": h.get("caption") or "", "ref": f"S{i + 1}", "score": h.get("score_final", h.get("score"))}
+               "caption": h.get("caption") or "", "titre": h.get("titre") or h["document_id"], "ref": f"S{i + 1}",
+               "score": h.get("score_final", h.get("score"))}
               for i, h in enumerate(hits)]
     top = images[0]
     desc = ""
@@ -447,13 +459,18 @@ def agent_visuel(state: AgentState, config) -> dict:
         except Exception as exc:                                   # modèle sans vision ou indisponible
             desc = ""
             S.log_event("vlm_unavailable", p.user_id, reason=type(exc).__name__)
-    head = {"fr": "Images trouvées dans les documents autorisés :", "en": "Images found in your authorised documents:"}[lang]
-    lines = [head] + [f"- [{im['ref']}] {im['document_id']}, page {im['page']}" + (f" — {im['caption'][:120]}" if im["caption"] else "")
-                      for im in images]
+    titles = {}
+    for im, h in zip(images, hits):
+        titles.setdefault(h.get("titre") or im["document_id"], []).append(str(im["page"]))
+    where = " ; ".join(f"« {t} » (p. {', '.join(sorted(set(pg), key=int))})" for t, pg in titles.items())
+    n = len(images)
+    if lang == "en":
+        lines = [f"Here {'is' if n == 1 else 'are'} {n} image{'s' if n > 1 else ''} from {where}."]
+    else:
+        lines = [f"Voici {n} image{'s' if n > 1 else ''} tirée{'s' if n > 1 else ''} de {where}."]
     if desc:
-        lines += ["", ({"fr": "Ce que montre la première image (description par le modèle) : ",
-                        "en": "What the first image shows (model description): "}[lang]) + desc]
-    return {"statut": "ok", "images": images, "reponse": "\n".join(lines), "citations": [im["ref"] for im in images],
+        lines.append(desc)
+    return {"statut": "ok", "images": images, "reponse": " ".join(lines), "citations": [im["ref"] for im in images],
             "evidence": [], "trace": [f"visuel:{mode}({len(images)} images{', description VLM' if desc else ''})"]}
 
 

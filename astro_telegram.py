@@ -35,8 +35,17 @@ def allowed_ids() -> set[int]:
     return {int(x) for x in raw.replace(";", ",").split(",") if x.strip().lstrip("-").isdigit()}
 
 
+def _to_wav(path: str) -> str:
+    """Vocal Telegram (OGG/Opus) ou bulle vidéo (MP4) -> WAV 16 kHz mono, format le plus sûr pour Whisper."""
+    import subprocess
+    out = str(Path(path).with_suffix(".wav"))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", path, "-ac", "1", "-ar", "16000", out], check=True)
+    return out
+
+
 def transcribe(path: str) -> tuple[str, str]:
     global _whisper
+    path = _to_wav(path)
     if _whisper is None:
         import torch
         from faster_whisper import WhisperModel
@@ -45,6 +54,19 @@ def transcribe(path: str) -> tuple[str, str]:
     segments, info = _whisper.transcribe(path, vad_filter=True, beam_size=1)
     text = " ".join(s.text.strip() for s in segments).strip()
     return text, ("en" if info.language == "en" else "fr")
+
+
+def _caption(im: dict, limit: int = 300) -> str:
+    """Légende de photo : titre du document, page, puis la légende d'origine coupée proprement (fin de phrase/mot)."""
+    head = f"{im.get('titre') or im['document_id']} — p. {im['page']}"
+    cap = " ".join((im.get("caption") or "").split())
+    if not cap:
+        return head[:limit]
+    room = limit - len(head) - 3
+    if len(cap) > room:
+        cut = cap[:room]
+        cap = cut[:cut.rfind(". ") + 1] if ". " in cut[room // 2:] else cut[:cut.rfind(" ")] + "…"
+    return f"{head}\n{cap}"
 
 
 class AstroTelegramBot:
@@ -85,26 +107,32 @@ class AstroTelegramBot:
         if not await self._guard(update):
             return
         msg = update.effective_message
-        lang_hint = None
-        if msg.voice or msg.video_note or msg.audio or msg.video:
-            media = msg.voice or msg.video_note or msg.audio or msg.video
-            await msg.chat.send_action("typing")
-            f = await media.get_file()
-            path = Path(tempfile.mkdtemp()) / "entree"
-            await f.download_to_drive(str(path))
-            question, lang_hint = await asyncio.to_thread(transcribe, str(path))
+        try:
+            lang_hint = None
+            if msg.voice or msg.video_note or msg.audio or msg.video:
+                media = msg.voice or msg.video_note or msg.audio or msg.video
+                await msg.reply_text("🎙️ Message reçu, je l'écoute…")
+                await msg.chat.send_action("typing")
+                f = await media.get_file()
+                path = Path(tempfile.mkdtemp()) / ("entree.mp4" if (msg.video_note or msg.video) else "entree.ogg")
+                await f.download_to_drive(str(path))
+                question, lang_hint = await asyncio.to_thread(transcribe, str(path))
+                if not question:
+                    await msg.reply_text("Je n'ai pas compris l'audio, pouvez-vous répéter un peu plus fort ?")
+                    return
+                await msg.reply_text(f"🎙️ « {question} »")
+            else:
+                question = (msg.text or "").strip()
             if not question:
-                await msg.reply_text("Je n'ai pas compris l'audio, pouvez-vous répéter ?")
                 return
-            await msg.reply_text(f"🎙️ « {question} »")
-        else:
-            question = (msg.text or "").strip()
-        if not question:
-            return
-        await msg.chat.send_action("typing")
-        p = self._principal(update.effective_user)
-        res = await asyncio.to_thread(self.assistant.ask, p, question)
-        await self._reply(update, res, lang_hint or res.get("langue") or "fr")
+            await msg.chat.send_action("typing")
+            p = self._principal(update.effective_user)
+            res = await asyncio.to_thread(self.assistant.ask, p, question)
+            await self._reply(update, res, lang_hint or res.get("langue") or "fr")
+        except Exception as exc:                       # jamais de silence : l'utilisateur est prévenu
+            S.log_event("telegram_error", f"telegram.{update.effective_user.id}", reason=type(exc).__name__)
+            print(f"[telegram] erreur : {type(exc).__name__}: {exc}", flush=True)
+            await msg.reply_text(f"Désolée, une erreur est survenue ({type(exc).__name__}). Réessayez dans un instant.")
 
     async def _reply(self, update, res: dict, lang: str):
         from telegram import InlineKeyboardButton, InlineKeyboardMarkup
@@ -121,10 +149,10 @@ class AstroTelegramBot:
         text = res.get("reponse") or "…"
         src = [f"[{e['ref']}] {e.get('titre', e['document_id'])} p.{e['page']}" for e in (res.get("evidence") or [])[:4]]
         await msg.reply_text(text + ("\n\nSources :\n" + "\n".join(src) if src else ""))
-        for im in (res.get("images") or [])[:2]:
+        for im in (res.get("images") or [])[:3]:
             if im.get("image_path") and os.path.exists(im["image_path"]):
                 with open(im["image_path"], "rb") as fh:
-                    await msg.reply_photo(fh, caption=f"[{im['ref']}] {im['document_id']} p.{im['page']}"[:200])
+                    await msg.reply_photo(fh, caption=_caption(im))
         if self.video and res.get("statut") in ("ok", "extractif", "abstention"):
             await msg.chat.send_action("record_video_note")
             try:
@@ -155,6 +183,10 @@ class AstroTelegramBot:
         app.add_handler(CommandHandler("start", self.start))
         app.add_handler(CommandHandler("id", self.show_id))
         app.add_handler(CallbackQueryHandler(self.on_button))
+
+        async def on_error(update, context):
+            print(f"[telegram] erreur non gérée : {context.error!r}", flush=True)
+        app.add_error_handler(on_error)
         app.add_handler(MessageHandler((filters.TEXT & ~filters.COMMAND) | filters.VOICE | filters.VIDEO_NOTE |
                                        filters.AUDIO | filters.VIDEO, self.on_message))
         return app

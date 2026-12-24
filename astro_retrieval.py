@@ -110,6 +110,11 @@ class AstroSearch:
         for i, h in enumerate(hits):
             h["hybrid_rank"] = i + 1
         ranked = self.fuse(self.rerank(question, hits))
+        qt = {t for t in X.terms(question) if len(t) > 3}
+        if qt:                                   # la question nomme le document (« exercice sur la supernova »…)
+            for h in ranked:
+                h["fusion_score"] = round(h["fusion_score"] + 0.15 * len(qt & set(X.terms(h.get("titre", "")))) / len(qt), 4)
+            ranked.sort(key=lambda h: -h["fusion_score"])
         sel = self.select(ranked)
         return {**sel, "ranked": ranked, "latency_s": round(time.perf_counter() - t0, 2)}
 
@@ -172,10 +177,10 @@ class AstroSearch:
             # noms retrouvés DANS la légende ou le texte de l'image (fort) ; dans le texte voisin seulement (faible) ;
             # une image sans légende ni texte lu n'est appuyée que par sa page -> pénalité
             own = f"{c.get('caption', '')} {c.get('ocr', '')}"
-            lex_own, lex_ctx = lex(own), lex(c.get("context", ""))
+            lex_own, lex_ctx, lex_title = lex(own), lex(c.get("context", "")), lex(c.get("titre", ""))
             no_label = 0.0 if own.strip() else 0.12
             c["score_final"] = round(0.45 * c["rerank_score"] + 0.25 * max(0.0, (c["clip"] - 0.15) * 4)
-                                     + 0.25 * lex_own + 0.05 * lex_ctx - no_label, 4)
+                                     + 0.25 * lex_own + 0.05 * lex_ctx + 0.15 * lex_title - no_label, 4)
         return sorted(ranked, key=lambda c: -c["score_final"])[:top_k]
 
     @traceable(name="recherche_par_photo", run_type="retriever")

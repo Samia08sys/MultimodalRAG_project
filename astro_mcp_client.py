@@ -11,8 +11,21 @@ import json
 import os
 import threading
 
+from langsmith import traceable
+
 MCP_URL = os.getenv("MAINTIDOC_MCP_URL", "http://127.0.0.1:8765/mcp")
 CALL_TIMEOUT_S = 30
+
+
+def _safe(args: dict) -> dict:
+    return {k: ("***" if "token" in k else v) for k, v in args.items()}
+
+
+@traceable(run_type="tool", name="appel_mcp",
+           process_inputs=lambda d: {"outil": d.get("tool"), "serveur": d.get("url"), "arguments": _safe(d.get("args") or {})})
+def _traced_call(tool: str, url: str, args: dict, do):
+    """Appel d'un outil du serveur MCP, visible dans LangSmith comme une étape « tool » (jetons masqués)."""
+    return do()
 
 
 class MCPClient:
@@ -57,12 +70,13 @@ class MCPClient:
                 return json.loads(text)
             except json.JSONDecodeError:
                 return {"error": "réponse non JSON", "detail": text[:300]}
-        try:
-            out = asyncio.run_coroutine_threadsafe(_call(), self._loop).result(CALL_TIMEOUT_S)
-        except Exception as exc:
-            out = {"error": "appel MCP échoué", "detail": f"{type(exc).__name__}: {exc}"}
-        safe = {k: ("***" if "token" in k else v) for k, v in args.items()}
-        self.calls.append({"tool": tool, "args": safe, "ok": "error" not in out})
+        def do():
+            try:
+                return asyncio.run_coroutine_threadsafe(_call(), self._loop).result(CALL_TIMEOUT_S)
+            except Exception as exc:
+                return {"error": "appel MCP échoué", "detail": f"{type(exc).__name__}: {exc}"}
+        out = _traced_call(tool, self.url, args, do)
+        self.calls.append({"tool": tool, "args": _safe(args), "ok": "error" not in out})
         return out
 
     def close(self):
@@ -80,9 +94,8 @@ class LocalMCP:
         self.tools = list(S.TOOLS)
 
     def call(self, tool: str, **args) -> dict:
-        out = self._S.dispatch(tool, args)
-        self.calls.append({"tool": tool, "args": {k: ("***" if "token" in k else v) for k, v in args.items()},
-                           "ok": "error" not in out})
+        out = _traced_call(tool, self.url, args, lambda: self._S.dispatch(tool, args))
+        self.calls.append({"tool": tool, "args": _safe(args), "ok": "error" not in out})
         return out
 
     def close(self):
