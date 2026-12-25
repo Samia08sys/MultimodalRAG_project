@@ -49,10 +49,14 @@ MIN_COVERAGE = float(os.getenv("MAINTIDOC_MIN_COVERAGE", "0.34"))  # part des mo
 QUESTION_WORDS = set("comment pourquoi quelle quelles quel quels quoi explique expliquer expliquez donne donner decris "
                      "decrire peux pouvez permet permettent what which how does explain describe tell give about "
                      "est-ce qu'est-ce cela".split())
-_CONSIGNE = re.compile(r"(^|[.!?]\s+)(calculez|mesurez|d[ée]terminez|tracez|utilisez|estimez|reportez|notez|lisez|"
-                       r"regardez|comparez|trouvez|consid[ée]rez|faites|v[ée]rifiez|compute|calculate|measure|use|plot|"
-                       r"determine|estimate)\b|\bvous avez (maintenant|d[ée]termin)|\bse trouvent? (aux? )?pages?\b",
-                       re.I)
+_IMPERATIFS = (r"calculez|mesurez|d[ée]terminez|tracez|utilisez|estimez|reportez|notez|lisez|regardez|comparez|"
+               r"trouvez|consid[ée]rez|faites|v[ée]rifiez|[ée]crivez|r[ée]pondez|expliquez|d[ée]duisez|placez|"
+               r"rep[ée]rez|choisissez|essayez")
+_CONSIGNE = re.compile(
+    rf"\b({_IMPERATIFS})\b"                                     # impératif n'importe où dans la phrase
+    r"|^(use|compute|calculate|measure|plot|determine|estimate|write|find|now)\b|\bvous (avez|pouvez|devez|allez|devriez|obtenez|trouverez)\b|\bvotre (travail|calculatrice|"
+    r"r[ée]ponse|r[ée]sultat|tableur)\b|\bnotre objectif\b|\bobjectif \d|\bse trouvent? (aux? )?pages?\b"
+    r"|\byou (can|should|will|have to|must)\b|\byour (task|calculator|answer)\b", re.I)
 
 
 def consigne_ratio(text: str) -> float:
@@ -158,7 +162,7 @@ class AstroSearch:
             # question de compréhension (« comment… », « pourquoi… ») : un passage qui n'est qu'une consigne
             # d'exercice (« Calculez… », « Vous avez maintenant… ») explique moins bien qu'un passage de cours
             for h in ranked:
-                h["fusion_score"] = round(h["fusion_score"] - 0.12 * consigne_ratio(h.get("text", "")), 4)
+                h["fusion_score"] = round(h["fusion_score"] - 0.25 * consigne_ratio(h.get("text", "")), 4)
             ranked.sort(key=lambda h: -h["fusion_score"])
         sel = self.select(ranked)
         cov = coverage(question, sel["evidence"][:3])
