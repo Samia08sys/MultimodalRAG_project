@@ -17,13 +17,17 @@ Rôle du compte du bot : TELEGRAM_ROLE (défaut « apprenant », moindre privil�
 from __future__ import annotations
 
 import asyncio
+import html
 import os
+import re
 import tempfile
 import threading
 from pathlib import Path
 
 import astro_security as S
 import astro_avatar as AV
+import astro_retrieval as R
+import maintidoc_index as X
 
 ROLE = os.getenv("TELEGRAM_ROLE", "apprenant")
 WHISPER_MODEL = os.getenv("MAINTIDOC_WHISPER", "small")
@@ -97,6 +101,86 @@ def fix_transcript(text: str) -> str:
     text = re.sub(r"(?<![\wn])[ée]buleuse", "nébuleuse", text, flags=re.I)
     text = re.sub(r"\bc[ée]ph[ée]i?des?\b", lambda m: "Céphéides" if m.group(0).endswith("s") else "Céphéide", text, flags=re.I)
     return text
+
+
+# ---------------------------------------------------------------------------------------------- mise en forme
+_SUP = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+_EXTRA_CONSIGNE = re.compile(r"\b(souvenez-vous|rappelez-vous|n'oubliez pas|il n['’]est pas interdit|"
+                             r"remember|don['’]t forget)\b", re.I)
+_NUM = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)?")
+
+
+def _nums(t: str) -> set[str]:
+    return {n.replace(",", ".") for n in _NUM.findall(t or "")}
+
+
+def _plain(html_text: str) -> str:
+    """Texte lu par l'avatar : sans balises, sans renvois ¹²³."""
+    t = re.sub(r"<[^>]+>", "", html_text)
+    t = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹]+", "", t)
+    return html.unescape(t)
+
+
+def telegram_text(res: dict) -> tuple[str, str]:
+    """Réponse Telegram propre : phrases nettes (sans consigne d'exercice ni doublon), renvois en exposant ¹ ² numérotés
+    dans l'ordre de lecture, chiffres rattachés à la source qui les contient vraiment, sources citées seulement,
+    regroupées quand c'est la même page du même document."""
+    ev = {e["ref"]: e for e in (res.get("evidence") or [])}
+    answer = (res.get("reponse") or "…").strip()
+    if res.get("statut") not in ("ok", "extractif") or not ev:
+        return html.escape(answer, quote=False), ""
+    exercise_q = re.search(r"exercice|exercise|consigne|calcul|corrig|[ée]tape|step", res.get("question", ""), re.I)
+    sents = [x.strip() for x in re.split(r"(?<=[.!?\]])\s+(?!\[S\d)", answer) if x.strip()]
+    kept, seen = [], []
+    for st in sents:
+        refs = [r for r in re.findall(r"\[(S\d+)\]", st) if r in ev]
+        body = re.sub(r"\s*\[S\d+\]", "", st).strip()
+        if len(body) < 12:
+            continue
+        if not exercise_q and (R.consigne_ratio(body) > 0 or _EXTRA_CONSIGNE.search(body)):
+            continue
+        body = re.sub(r"^([A-Z][A-Z0-9 /&'’-]{3,}):\s*", lambda m: m.group(1).capitalize() + ": ", body)  # « PRIMARY MIRROR SIZE: » -> « Primary mirror size : »
+        body = body[:1].upper() + body[1:]
+        terms = set(X.terms(body))
+        dup = next((i for i, o in enumerate(seen)
+                    if terms and len(terms & o) / max(1, min(len(terms), len(o))) >= 0.8), None)
+        if dup is not None:                                # même phrase déjà dite : on garde la version complète
+            if len(body) > len(kept[dup][0]):
+                kept[dup] = (body, refs)
+            continue
+        missing = _nums(body) - set().union(*[_nums(ev[r]["excerpt"]) for r in refs]) if refs else set()
+        if missing:                                        # chiffre pris dans une autre source que celle citée
+            for r, e in ev.items():
+                if missing <= _nums(e["excerpt"]):
+                    refs = [r]
+                    break
+        seen.append(terms)
+        kept.append((body, refs))
+    if not kept:                                           # filtre trop sévère : on garde la réponse telle quelle
+        kept = [(re.sub(r"\s*\[S\d+\]", "", st).strip(), re.findall(r"\[(S\d+)\]", st)) for st in sents]
+    # numérotation : une même page d'un même document = un seul numéro
+    num_of_key, order = {}, []
+    def num(ref):
+        e = ev[ref]
+        key = (e.get("titre") or e["document_id"], e["page"])
+        if key not in num_of_key:
+            num_of_key[key] = len(num_of_key) + 1
+            order.append(key)
+        return num_of_key[key]
+    parts = []
+    for body, refs in kept:
+        ns = sorted({num(r) for r in refs if r in ev})
+        mark = "".join(str(n).translate(_SUP) for n in ns)
+        body = body.rstrip()
+        if mark and body[-1:] in ".!?":
+            parts.append(html.escape(body[:-1], quote=False) + mark + body[-1])
+        else:
+            parts.append(html.escape(body, quote=False) + mark)
+    text = " ".join(parts)
+    if not order:
+        return text, ""
+    lines = [f"{str(i + 1).translate(_SUP)} {html.escape(t, quote=False)} — p. {p}" for i, (t, p) in enumerate(order)]
+    return text, "\n\n<i>📚 Sources</i>\n" + "\n".join(lines)
 
 
 def _caption(im: dict, limit: int = 300) -> str:
@@ -201,24 +285,26 @@ class AstroTelegramBot:
             await msg.reply_text(do_quote=True, text=f"Demande préparée — {d['libelle']}\nObjet : {d['objet']}\n{d['description'][:300]}\n\n"
                                  "Rien n'est envoyé sans votre confirmation.", reply_markup=kb)
             return
-        text = res.get("reponse") or "…"
-        src = [f"[{e['ref']}] {e.get('titre', e['document_id'])} p.{e['page']}" for e in (res.get("evidence") or [])[:4]]
-        q = (res.get("question") or "").strip()
-        head = f"❓ « {q[:120]}{'…' if len(q) > 120 else ''} »\n\n" if q else ""
-        await msg.reply_text(head + text + ("\n\nSources :\n" + "\n".join(src) if src else ""), do_quote=True)
+        text, sources = telegram_text(res)
+        # la vidéo de l'avatar démarre TOUT DE SUITE, en parallèle de l'envoi du texte et des photos
+        video_task = None
+        if self.video and res.get("statut") in ("ok", "extractif", "abstention"):
+            video_task = asyncio.create_task(asyncio.to_thread(AV.make_avatar_video, _plain(text), lang,
+                                                               self.avatar_image, None, True))
+        await msg.reply_text(text + sources, do_quote=True, parse_mode="HTML", disable_web_page_preview=True)
         for im in (res.get("images") or [])[:3]:
             if im.get("image_path") and os.path.exists(im["image_path"]):
                 with open(im["image_path"], "rb") as fh:
                     await msg.reply_photo(fh, caption=_caption(im), do_quote=True)
-        if self.video and res.get("statut") in ("ok", "extractif", "abstention"):
+        if video_task:
             await msg.chat.send_action("record_video_note")
             try:
-                out = await asyncio.to_thread(AV.make_avatar_video, text, lang, self.avatar_image)
+                out = await video_task
                 with open(out["video"], "rb") as fh:
                     await msg.reply_video_note(fh, length=AV.SIZE, do_quote=True)
             except Exception as exc:
                 S.log_event("avatar_failed", None, reason=type(exc).__name__)
-                await msg.reply_text("(La vidéo de l'avatar n'a pas pu être produite ; la réponse écrite fait foi.)")
+                print(f"[telegram] avatar : {type(exc).__name__}: {exc}", flush=True)
 
     async def on_button(self, update, context):
         q = update.callback_query

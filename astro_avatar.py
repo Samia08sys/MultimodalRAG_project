@@ -307,13 +307,33 @@ def video_anime(image: Path, audio: Path, out_mp4: Path, label: str = "avatar IA
     return out_mp4
 
 
-def make_avatar_video(answer: str, lang: str = "fr", image: Path | None = None, workdir: Path | None = None) -> dict:
+SHORT_SPOKEN_CHARS = int(os.getenv("MAINTIDOC_AVATAR_CHARS", "240"))   # Telegram : l'essentiel, en ~12 s
+
+
+def short_spoken(text: str, lang: str = "fr") -> str:
+    """Version courte pour la vidéo : les 1-2 premières phrases (le détail est dans le message écrit)."""
+    sents = re.split(r"(?<=[.!?])\s+", text)
+    out = ""
+    for st in sents:
+        if out and len(out) + len(st) > SHORT_SPOKEN_CHARS:
+            break
+        out = f"{out} {st}".strip()
+    if len(out) > SHORT_SPOKEN_CHARS + 80:
+        cut = out[:SHORT_SPOKEN_CHARS]
+        out = cut[:cut.rfind(" ")] + "…"
+    return out
+
+
+def make_avatar_video(answer: str, lang: str = "fr", image: Path | None = None, workdir: Path | None = None,
+                      short: bool = False) -> dict:
     image = Path(image or AVATAR_IMAGE)
     if not image.is_file():
         raise FileNotFoundError(f"Photo de l'avatar introuvable : {image} (déposer avatar/avatar.jpg)")
     wd = Path(workdir or tempfile.mkdtemp(prefix="avatar_"))
     wd.mkdir(parents=True, exist_ok=True)
     text = spoken_text(answer, lang)
+    if short:
+        text = short_spoken(text, lang)
     audio = tts(text, lang, wd / "voix.mp3")
     raw = video_lipsync(image, audio, wd / "lipsync.mp4")
     engine = "lipsync"
