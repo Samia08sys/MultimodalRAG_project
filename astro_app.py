@@ -417,9 +417,50 @@ def _gallery(res: dict):
     return out
 
 
+_EXTRA_CONSIGNE = re.compile(r"\b(souvenez-vous|rappelez-vous|n'oubliez pas|il n['’]est pas interdit|"
+                             r"remember|don['’]t forget)\b", re.I)
+_NUM = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)?")
+
+
+def _clean_answer(res: dict) -> str:
+    """Même nettoyage que dans Telegram, en gardant les références [S1]… du panneau Sources : sans consigne
+    d'exercice, sans phrase répétée, chiffres rattachés à la source qui les contient vraiment."""
+    import astro_retrieval as R
+    import maintidoc_index as X
+    rep = (res.get("reponse") or "").strip()
+    ev = {e["ref"]: e for e in (res.get("evidence") or [])}
+    if res.get("statut") not in ("ok", "extractif") or not ev:
+        return rep
+    nums = lambda t: {n.replace(",", ".") for n in _NUM.findall(t or "")}
+    exercise_q = re.search(r"exercice|exercise|consigne|calcul|corrig|[ée]tape|step", res.get("question", ""), re.I)
+    sents = [x.strip() for x in re.split(r"(?<=[.!?\]])\s+(?!\[S\d)", rep) if x.strip()]
+    kept, seen = [], []
+    for st in sents:
+        refs = [r for r in re.findall(r"\[(S\d+)\]", st) if r in ev]
+        body = re.sub(r"\s*\[S\d+\]", "", st).strip()
+        if len(body) < 12:
+            continue
+        if not exercise_q and (R.consigne_ratio(body) > 0 or _EXTRA_CONSIGNE.search(body)):
+            continue
+        terms = set(X.terms(body))
+        dup = next((i for i, o in enumerate(seen) if terms and len(terms & o) / max(1, min(len(terms), len(o))) >= 0.8), None)
+        if dup is not None:
+            if len(body) > len(kept[dup][0]):
+                kept[dup] = (body, refs)
+            continue
+        missing = (nums(body) - set().union(*[nums(ev[r]["excerpt"]) for r in refs])) if refs else set()
+        if missing:
+            refs = next(([r] for r, e in ev.items() if missing <= nums(e["excerpt"])), refs)
+        seen.append(terms)
+        kept.append((body, refs))
+    if not kept:
+        return rep
+    return " ".join(body + "".join(f" [{r}]" for r in dict.fromkeys(refs)) for body, refs in kept)
+
+
 def _answer_md(res: dict) -> str:
-    rep = res.get("reponse") or ""
-    rep = re.sub(r"\[(S\d+)\]", r"<sup>**[\1]**</sup>", rep)
+    rep = _clean_answer(res)
+    rep = re.sub(r"\s*\[(S\d+)\]", r"<sup>**[\1]**</sup>", rep)
     return rep
 
 
