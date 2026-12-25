@@ -319,7 +319,8 @@ def _formule_inventee(sentence: str, source: str) -> bool:
 def _support(rt: Runtime, answer: str, evidence: list[dict]) -> dict:
     """Soutien phrase par phrase : meilleur score cross-encoder entre la phrase et les sources qu'elle cite."""
     by_ref = {e["ref"]: e for e in evidence}
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", answer) if len(s.strip()) > 12]
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?\]])\s+(?!\[S\d)", answer)
+                 if len(s.strip()) > 12]
     rows = []
     for s in sentences:
         refs = [r for r in re.findall(r"\[(S\d+)\]", s) if r in by_ref] or list(by_ref)
@@ -339,6 +340,14 @@ def _support(rt: Runtime, answer: str, evidence: list[dict]) -> dict:
         src_nums = {n.replace(",", ".") for n in re.findall(r"(?<![\d.,])\d+(?:[.,]\d+)?",
                                                             " ".join(by_ref[r]["excerpt"] for r in refs))}
         nums = [n for n in re.findall(r"(?<![\d.,])\d+(?:[.,]\d+)?", plain) if n.replace(",", ".") not in src_nums]
+        if nums:
+            # le chiffre vient peut-être d'une AUTRE source que celle citée : on corrige la référence
+            for e in evidence:
+                en = {n.replace(",", ".") for n in re.findall(r"(?<![\d.,])\d+(?:[.,]\d+)?", e["excerpt"])}
+                if all(n.replace(",", ".") in en for n in nums):
+                    refs, nums = [e["ref"]], []
+                    s = re.sub(r"\s*\[S\d+\]", "", s).rstrip() + f" [{e['ref']}]"
+                    break
         bad_formula = _formule_inventee(plain, " ".join(by_ref[r]["excerpt"] for r in refs))
         best_ref = refs[0]
         if rt.search.reranker is not None and len(refs) > 1:
@@ -370,6 +379,11 @@ def doc_verifier(state: AgentState, config) -> dict:
         # question de compréhension : une phrase recopiée d'une consigne (« Vous pouvez… », « calculez… ») n'explique
         # rien -> retirée de la réponse (même si elle est « soutenue » : elle vient bien du livret)
         kept = [r for r in kept if R.consigne_ratio(r["phrase"]) == 0]
+    uniq = []
+    for r in kept:
+        if not any(_same(r["phrase"], u["phrase"]) for u in uniq):
+            uniq.append(r)                                      # phrase répétée (citée deux fois) : gardée une fois
+    kept = uniq
     if ans and kept and len(kept) / len(ver["phrases"]) >= 0.34:
         txt = " ".join(r["phrase"] if r["citee"] else f"{r['phrase'].rstrip()} [{r['meilleure_source']}]" for r in kept)
         cites = sorted(set(re.findall(r"S\d+", txt)))
@@ -389,6 +403,12 @@ def doc_apres_verif(state: AgentState) -> str:
     return "traduire" if _src_lang(state["evidence"]) != state["langue"] else "finaliser"
 
 
+def _same(a: str, b: str) -> bool:
+    """Deux phrases quasi identiques (doublon venant de deux passages) ?"""
+    ta, tb = set(X.terms(a)), set(X.terms(b))
+    return bool(ta and tb) and len(ta & tb) / min(len(ta), len(tb)) >= 0.8
+
+
 def doc_extraire(state: AgentState, config) -> dict:
     """Repli sans génération : les 2 ou 3 PHRASES des sources qui répondent le mieux à la question (classées par le
     reranker), citées. Les consignes d'exercice (« Calculez… », « Objectif 5… ») sont écartées si possible."""
@@ -404,8 +424,13 @@ def doc_extraire(state: AgentState, config) -> dict:
             body = body.split(". ", 1)[1] if ". " in body else ""
         txt = re.sub(r"^Image \(page \d+\)\s*:?\s*|\b(Contexte|Texte dans l['’]image)\s*:\s*", " ", body)
         txt = re.sub(r"\s+", " ", txt).strip()
-        for sent in re.split(r"(?<=[.!?])\s+", txt):
+        parts = re.split(r"(?<=[.!?])\s+", txt)
+        if len(parts) > 1 and not re.search(r"[.!?»\"”)]$", txt):
+            parts = parts[:-1]                                # dernière phrase coupée par la taille de l'extrait
+        for sent in parts:
             sent = sent.strip(" ?")
+            if any(_same(sent, c["phrase"]) for c in cands):
+                continue                                      # même phrase dans deux passages : une seule fois
             if 40 <= len(sent) <= 400 and sent[:1].isupper() and not sent.rstrip().endswith((",", ":", ";")):
                 consigne = bool(re.match(r"^objectif\b", sent, re.I) or R.consigne_ratio(sent) > 0)
                 cands.append({"phrase": sent, "ref": e["ref"], "consigne": consigne})
